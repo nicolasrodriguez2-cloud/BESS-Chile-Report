@@ -278,11 +278,11 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - Create: `.github/workflows/semanal.yml`
 - Modify: `CLAUDE.md` (reescribir a ~30 líneas), `README.md`, `fuentes.yml` (quitar Min. Energía del fallback)
 
-- [ ] **Step 1:** Crear `semanal.yml`: cron semanal (lunes 13:00 UTC, mi decisión), `concurrency` con un solo grupo para evitar solapes, permisos `contents: write` e `issues: write`, pasos: checkout, `pip install -r requirements-dev.txt`, `apt-get install poppler-utils libreoffice-calc`, `python -m pipeline.semanal`, subir `excel_propuesto` y `resumen.md` como artefacto. `PUBLICAR` se lee de la variable del repo (por defecto vacía = solo avisar).
-- [ ] **Step 2:** Reescribir `CLAUDE.md` (≤ 40 líneas): política de acceso (no evadir bloqueos), cómo está organizado el pipeline, qué hacer cuando un extractor falla, y la tarea de la lámina (apuntar a `pipeline/tarea_lamina.md`). Actualizar `README.md` y poner `fallback_scrapling: false` y `metodo_primario: manual` para Ministerio_Energia en `fuentes.yml`.
-- [ ] **Step 3:** Ejecutar el workflow a mano (modo solo avisar). Esperado: termina en verde, el artefacto trae el Excel propuesto y el resumen, y no se crea ningún commit.
-- [ ] **Step 4:** Con el visto bueno de Nicolás, crear la tarea programada de Claude Code que corre cada semana y atiende los pendientes de lámina según `pipeline/tarea_lamina.md` (termina enseguida si no hay).
-- [ ] **Step 5:** Commit `workflow semanal y documentación`.
+- [x] **Step 1:** Crear `semanal.yml`: cron semanal (lunes 13:00 UTC, mi decisión), `concurrency` con un solo grupo para evitar solapes, permisos `contents: write` e `issues: write`, pasos: checkout, `pip install -r requirements-dev.txt`, `apt-get install poppler-utils libreoffice-calc`, `python -m pipeline.semanal`, subir `excel_propuesto` y `resumen.md` como artefacto. `PUBLICAR` se lee de la variable del repo (por defecto vacía = solo avisar).
+- [x] **Step 2:** Reescribir `CLAUDE.md` (≤ 40 líneas): política de acceso (no evadir bloqueos), cómo está organizado el pipeline, qué hacer cuando un extractor falla, y la tarea de la lámina (apuntar a `pipeline/tarea_lamina.md`). Actualizar `README.md` y poner `fallback_scrapling: false` y `metodo_primario: manual` para Ministerio_Energia en `fuentes.yml`.
+- [x] **Step 3:** Ejecutar el workflow a mano (modo solo avisar). Esperado: termina en verde, el artefacto trae el Excel propuesto y el resumen, y no se crea ningún commit. *(Hecho 2026-11-30 con el disparo por push a la rama de desarrollo: corrida 46469828146 en verde, Issue de resumen #14, sin commits.)*
+- [ ] **Step 4:** Con el visto bueno de Nicolás, crear la tarea programada de Claude Code que corre cada semana y atiende los pendientes de lámina según `pipeline/tarea_lamina.md` (termina enseguida si no hay). **Pendiente: falta el visto bueno de Nicolás.**
+- [x] **Step 5:** Commit `workflow semanal y documentación`.
 
 ### Task 15: Activar el commit directo (gate de Nicolás)
 
