@@ -21,9 +21,10 @@
 - Min. Energía: si texto y tabla difieren, vale la tabla y se anotan ambos. `Z` = construcción + declarado, como fórmula `=+(a+b)`.
 - Modo "solo avisar" mientras `PUBLICAR` no sea `true`: sin commit; resumen semanal aunque todo salga bien. Con `PUBLICAR=true`: commit directo a `main`, alertas solo ante fallos.
 - Sin API de Anthropic. E. Abierta, `chart1` y el PPT quedan fuera. No tocar ningún `.pptx`. Por ahora se asume que el PPT no existe (decisión de Nicolás del 2026-11-27).
+- **Main Future Projects** (hoja "Market Share Estimate", sección 7): solo proyectos de almacenamiento que **aún no están en operación** (etapas pruebas o construcción) con **≥ 1.000 MWh** (inclusive). Alta: aparece en un reporte nuevo. Baja: el reporte lo muestra en operación → se quita la fila. Si un proyecto desaparece de las tablas sin aparecer en operación (cancelado o renombrado), no se borra: se avisa. El resto de esa hoja (market share) no se completa ni se mantiene.
 - **El Excel es el registro.** Debe conservar y mantener al día: (1) los datos de cada reporte (hoja BESS, por fuente y mes), (2) la matriz energética según el Coordinador (hoja Energy Matrix) y (3) Main Future Projects. Ninguna tarea, ni la limpieza final, puede quitar ni dejar sin actualizar esas tres cosas.
 - Método de ejecución elegido por Nicolás: **nativo** (se implementa en una sola sesión y al final revisa un agente nuevo sobre toda la rama).
-- Todos los commits van a la rama `claude/test-scraplingserver-sources-fc59du`. A `main` solo con el visto bueno de Nicolás (hitos: tareas 1, 8, 13 y 16).
+- Todos los commits van a la rama `claude/test-scraplingserver-sources-fc59du`. Tras cada hito (tareas 1, 8, 13 y 16) se sube a `main` con un push directo (avance directo, sin force-push), **sin pedir permiso**: Nicolás lo autorizó el 2026-11-30. La confirmación por escrito de la limpieza (Tarea 16, Step 1) sigue siendo obligatoria.
 
 ## Review Focus
 
@@ -43,6 +44,7 @@ pipeline/
   periodos.py         parseo de períodos desde el texto de cada informe
   fuentes/{acera,generadoras,coordinador,minenergia}.py   extractores (texto del PDF)
   lamina.py           pendientes de lámina y su resolución
+  proyectos.py        sincroniza Main Future Projects con el último reporte de Min. Energía
   validaciones.py     reglas de la sección Global Constraints
   excel_xml.py        LibroXml: escritor seguro del .xlsx
   mapeo.py            lectura -> lista de Escritura (celdas)
@@ -69,11 +71,11 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 **Interfaces:**
 - Produces: resultado por fuente (código HTTP, bytes, sha256) en el resumen del job. Decide dónde corre el pipeline (Task 14) y cómo se descubren reportes (Task 11).
 
-- [ ] **Step 1:** Crear el workflow `workflow_dispatch` que, por cada fuente, ejecuta `python scripts/descargar_pdf.py <url> --fuente <nombre>` con estas URLs: ACERA `https://cdn.acera.cl/wp-content/uploads/2026/11/2026-10-Boletin-Estadisticas-ACERA.pdf`; Generadoras `https://generadoras.cl/wp-content/uploads/2026/11/Boletin_septiembre_2026.pdf`; Coordinador `https://www.coordinador.cl/wp-content/uploads/2026/10/CEN_Informe_Mensual_SEN_Sep26.pdf`. Sin commit.
-- [ ] **Step 2:** Agregar al mismo job un GET con `urllib` de las páginas de listado (ACERA `/centro-de-informacion/`, Generadoras `/category/boletines-mensuales/`, Coordinador `.../2026-informe-mensual-coordinador-electrico-nacional`) y registrar si el HTML contiene `2026-10-Boletin-Estadisticas-ACERA.pdf`, `boletin-generadoras-de-chile-septiembre-2026` y `CEN_Informe_Mensual_SEN_Sep26.pdf`.
-- [ ] **Step 3:** Ejecutar el workflow a mano. Resultado esperado: las 3 descargas con estado `guardado` y sha256 `61264b53a58e9f80…` (ACERA), `39570c890edc2531…` (Generadoras), `49145542b8317434…` (Coordinador).
-- [ ] **Step 4:** Anotar el resultado en `docs/superpowers/plans/2026-11-27-resultado-prueba-descarga.md`. **Gate:** si alguna fuente responde 403/429 desde el runner, no se evade: se anota y se decide con Nicolás (correr esa fuente desde una tarea de Claude Code o pasarla a manual). Si un listado no trae los enlaces en HTML estático, el descubrimiento de esa fuente usará su patrón de URL.
-- [ ] **Step 5:** Commit `prueba de descarga desde GitHub Actions` y pedir visto bueno para subir a `main` (hito 1).
+- [x] **Step 1:** Crear el workflow `workflow_dispatch` que, por cada fuente, ejecuta `python scripts/descargar_pdf.py <url> --fuente <nombre>` con estas URLs: ACERA `https://cdn.acera.cl/wp-content/uploads/2026/11/2026-10-Boletin-Estadisticas-ACERA.pdf`; Generadoras `https://generadoras.cl/wp-content/uploads/2026/11/Boletin_septiembre_2026.pdf`; Coordinador `https://www.coordinador.cl/wp-content/uploads/2026/10/CEN_Informe_Mensual_SEN_Sep26.pdf`. Sin commit.
+- [x] **Step 2:** Agregar al mismo job un GET con `urllib` de las páginas de listado (ACERA `/centro-de-informacion/`, Generadoras `/category/boletines-mensuales/`, Coordinador `.../2026-informe-mensual-coordinador-electrico-nacional`) y registrar si el HTML contiene `2026-10-Boletin-Estadisticas-ACERA.pdf`, `boletin-generadoras-de-chile-septiembre-2026` y `CEN_Informe_Mensual_SEN_Sep26.pdf`.
+- [x] **Step 3:** Ejecutar el workflow a mano. Resultado esperado: las 3 descargas con estado `guardado` y sha256 `61264b53a58e9f80…` (ACERA), `39570c890edc2531…` (Generadoras), `49145542b8317434…` (Coordinador).
+- [x] **Step 4:** Anotar el resultado en `docs/superpowers/plans/2026-11-27-resultado-prueba-descarga.md`. **Gate:** si alguna fuente responde 403/429 desde el runner, no se evade: se anota y se decide con Nicolás (correr esa fuente desde una tarea de Claude Code o pasarla a manual). Si un listado no trae los enlaces en HTML estático, el descubrimiento de esa fuente usará su patrón de URL.
+- [x] **Step 5:** Commit `prueba de descarga desde GitHub Actions` y subir a `main` (hito 1).
 
 ### Task 2: Base del paquete: modelos y períodos
 
@@ -141,9 +143,9 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 
 **Interfaces:**
 - Consumes: `Periodo`, `ExtraccionError`, `de_corte_min`.
-- Produces: `extraer(pdf: Path) -> LecturaMin(periodo, operativos_mw:int, pruebas_mw:int, pruebas_mw_texto:int|None, construccion_mw:int, construccion_mw_texto:int|None)`; `renderizar_lamina(pdf: Path, destino: Path) -> int` (devuelve el número de página y escribe el PNG); `proyectos(pdf: Path) -> list[Proyecto(nombre:str, etapa:str, mw:int, mwh:int)]` con `etapa` en `{"operacion","pruebas","construccion"}`.
+- Produces: `extraer(pdf: Path) -> LecturaMin(periodo, operativos_mw:int, pruebas_mw:int, pruebas_mw_texto:int|None, construccion_mw:int, construccion_mw_texto:int|None)`; `renderizar_lamina(pdf: Path, destino: Path) -> int` (devuelve el número de página y escribe el PNG); `proyectos(pdf: Path) -> list[Proyecto(nombre:str, titular:str, etapa:str, mw:int, mwh:int, fecha_estimada:str|None)]` con `etapa` en `{"operacion","pruebas","construccion"}` (`fecha_estimada` p. ej. `"mar-27"`, solo en construcción).
 
-- [ ] **Step 1:** Escribir `test_minenergia.py`: ago-26 `(operativos, pruebas, construccion) == (3123, 2686, 4368)` con `pruebas_mw_texto == 2688`; sep-26 `(3123, 3459, 3702)`; oct-26 `(3880, 2917, 3607)` y `periodo == Periodo(2026,10)`; `renderizar_lamina` devuelve 6 para ago/sep/oct y el PNG existe; `proyectos(oct)` incluye `("BESS Elena Fase I","operacion",430,3010)` y `proyectos(sep)` lo incluye en `"pruebas"`; `test_falla_sin_resumen`.
+- [ ] **Step 1:** Escribir `test_minenergia.py`: ago-26 `(operativos, pruebas, construccion) == (3123, 2686, 4368)` con `pruebas_mw_texto == 2688`; sep-26 `(3123, 3459, 3702)`; oct-26 `(3880, 2917, 3607)` y `periodo == Periodo(2026,10)`; `renderizar_lamina` devuelve 6 para ago/sep/oct y el PNG existe; `proyectos(oct)` incluye Elena Fase I (Grenergy, 430 MW, 3010 MWh) en `"operacion"` y `proyectos(sep)` lo incluye en `"pruebas"`; `proyectos(oct)` trae "Sandstone BESS IV (Ex-Patache BESS)" en construcción con 300 MW, 1500 MWh; `test_falla_sin_resumen`.
 - [ ] **Step 2:** Ejecutar. Esperado: FAIL.
 - [ ] **Step 3:** Implementar: párrafo "…con X MW ya operativos… Y MW en proceso de pruebas y Z MW en construcción"; totales de las tablas de sistemas (la tabla manda sobre el texto); página de la lámina por el título "Estado de avance sistemas de almacenamiento", renderizada con `pdftoppm -r 110`; `proyectos` desde las tablas "Sistemas de almacenamiento en {operación|pruebas|construcción}".
 - [ ] **Step 4:** Ejecutar. Esperado: PASS.
@@ -177,7 +179,7 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - [ ] **Step 2:** Ejecutar. Esperado: FAIL.
 - [ ] **Step 3:** Implementar con los umbrales de Global Constraints. `max_ratio` inicial = 1,5 × el mayor cambio relativo histórico de esa columna, guardado en `estado/rangos.json`.
 - [ ] **Step 4:** Ejecutar. Esperado: PASS.
-- [ ] **Step 5:** Commit `validaciones`. Pedir visto bueno para subir a `main` (hito 8: extractores y validaciones).
+- [ ] **Step 5:** Commit `validaciones`. Subir a `main` (hito 8: extractores y validaciones).
 
 ### Task 9: Escritor XML del Excel
 
@@ -186,9 +188,10 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - Referencia: `docs/superpowers/plans/prototipos/build_xlsx.py` (probado en la corrida de noviembre)
 
 **Interfaces:**
-- Produces: `LibroXml.abrir(ruta: Path) -> LibroXml`; `.set_num(hoja: str, ref: str, valor: float) -> None`; `.set_formula(hoja: str, ref: str, formula: str, cache: float) -> None`; `.guardar(destino: Path) -> None`; `.verificar(original: Path, destino: Path) -> list[str]` (lista de problemas; vacía si todo bien). `set_*` lanza `CeldaOcupada` si la celda ya tiene valor.
+- Produces: `LibroXml.abrir(ruta: Path) -> LibroXml`; `.set_num(hoja: str, ref: str, valor: float) -> None`; `.set_formula(hoja: str, ref: str, formula: str, cache: float) -> None`; `.reemplazar_filas(hoja: str, desde: int, hasta: int, filas: list[list[str|float]]) -> None` (para Main Future Projects: reescribe el bloque y corre hacia arriba o abajo las filas que quedan debajo, renumerando filas y celdas; la hoja usa texto en línea y no tiene fórmulas ni celdas combinadas); `.guardar(destino: Path) -> None`; `.verificar(original: Path, destino: Path) -> list[str]` (lista de problemas; vacía si todo bien). `set_*` lanza `CeldaOcupada` si la celda ya tiene valor.
 
-- [ ] **Step 1:** Escribir `test_excel_xml.py` sobre una copia del Excel versionado: escribir `BESS!E12 = 3125` → `openpyxl` lo lee; escribir otra vez en `E12` lanza `CeldaOcupada`; tras escribir solo en `BESS`, `xl/charts/chart2.xml` y `xl/drawings/drawing2.xml` son idénticos byte a byte y los miembros del zip tienen el mismo orden; `verificar` devuelve `[]`; marcada `@pytest.mark.slow`: recalcular una copia con LibreOffice y comparar fórmulas contra los valores guardados.
+- [ ] **Step 1:** Escribir `test_excel_xml.py` sobre una copia del Excel versionado: escribir `BESS!E12 = 3125` → `openpyxl` lo lee; escribir otra vez en `E12` lanza `CeldaOcupada`; tras escribir solo en `BESS`, `xl/charts/chart2.xml` y `xl/drawings/drawing2.xml` son idénticos byte a byte y los miembros del zip tienen el mismo orden; `verificar` devuelve `[]`; `reemplazar_filas("Market Share Estimate", 93, 101, <7 filas>)` deja las notas de abajo (antes en la fila 103) 2 filas más arriba y el resto de la hoja intacto;
+  marcada `@pytest.mark.slow`: recalcular una copia con LibreOffice y comparar fórmulas contra los valores guardados.
 - [ ] **Step 2:** Ejecutar `pytest tests/test_excel_xml.py -v`. Esperado: FAIL.
 - [ ] **Step 3:** Portar la lógica del prototipo (`lxml` sobre `sheetN.xml`, celdas en orden de columna, `fullCalcOnLoad` ya presente) y agregar la protección contra celdas ocupadas.
 - [ ] **Step 4:** Ejecutar (incluida `slow`). Esperado: PASS.
@@ -208,6 +211,21 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - [ ] **Step 3:** Implementar los cuatro mapeos.
 - [ ] **Step 4:** Ejecutar. Esperado: PASS.
 - [ ] **Step 5:** Commit `mapeo de lecturas a celdas`.
+
+### Task 10b: Main Future Projects en el Excel
+
+**Files:**
+- Create: `pipeline/proyectos.py`, `tests/test_proyectos.py`
+
+**Interfaces:**
+- Consumes: `Proyecto`, `LibroXml.reemplazar_filas`.
+- Produces: `leer_tabla(libro: LibroXml) -> list[FilaProyecto]` (filas 93 en adelante de "Market Share Estimate": proyecto, titular, MW, MWh, etapa, movimiento); `sincronizar(actual: list[FilaProyecto], reporte: list[Proyecto], etiqueta: str) -> Cambios(altas, bajas, cambios_etapa, sin_aparecer, filas_nuevas)` (`etiqueta` p. ej. `"Min. Energia oct-26"`); constante `UMBRAL_MWH = 1000`.
+
+- [ ] **Step 1:** Escribir `test_proyectos.py` con el Excel versionado y los reportes de septiembre y octubre: `sincronizar(<tabla actual>, proyectos(oct), "Min. Energia oct-26")` da `bajas == ["BESS Elena Fase I", "BESS - Gabriela Solar"]` (Gabriela ya estaba en operación desde agosto; sale en esta primera sincronización); `altas == []`; Pampas aparece en `cambios_etapa` de construcción a pruebas con "(sept-26)" fuera de la etapa; `filas_nuevas` tiene 7 proyectos, todos con `mwh >= 1000` y ninguno en operación; un proyecto de 960 MWh (Monte Águila) no entra; un proyecto de 1500 MWh nuevo en pruebas entra como alta con movimiento `"ALTA (Min. Energia oct-26)"`; `test_desaparece_sin_operacion`: un proyecto de la tabla que no aparece en ninguna tabla del reporte queda en `sin_aparecer` y se conserva su fila.
+- [ ] **Step 2:** Ejecutar `pytest tests/test_proyectos.py -v`. Esperado: FAIL.
+- [ ] **Step 3:** Implementar. Etapa en la fila: `"En pruebas"` o `"En construccion (mar-27)"`; movimiento: `"Se mantiene"`, `"ALTA (<etiqueta>)"` o `"Cambia de etapa: <a> -> <b> (<etiqueta>)"`. Comparar nombres sin acentos ni mayúsculas.
+- [ ] **Step 4:** Ejecutar. Esperado: PASS.
+- [ ] **Step 5:** Commit `Main Future Projects: sincronización con Min. Energía`.
 
 ### Task 11: Manifiesto, descarga y descubrimiento
 
@@ -234,7 +252,7 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 
 - [ ] **Step 1:** Escribir `test_semanal.py` en un repo temporal con red simulada: (a) sin reportes nuevos → `escritas == []` y `resumen` dice "sin novedades"; (b) una fuente falla y las otras se escriben, con la falla en `fallos` y sin excepción; (c) una segunda corrida inmediata no escribe nada (idempotente); (d) mismo período con otro hash y celdas ya llenas → no se pisa, aparece en `fallos`; (e) con `publicar=False` no se crea ningún commit.
 - [ ] **Step 2:** Ejecutar. Esperado: FAIL.
-- [ ] **Step 3:** Implementar el flujo: descubrir → descargar → extraer → validar → mapear → escribir en una copia del Excel → `LibroXml.verificar` → actualizar manifiesto; cada fuente aislada con `try/except`. Escribe además `estado/candidatos_proyectos.md` con altas/bajas de ≥ 1.000 MWh (`proyectos()` de Min. Energía) y registra la lámina como pendiente.
+- [ ] **Step 3:** Implementar el flujo: descubrir → descargar → extraer → validar → mapear → escribir en una copia del Excel → `LibroXml.verificar` → actualizar manifiesto; cada fuente aislada con `try/except`. Con cada reporte nuevo de Min. Energía, sincroniza Main Future Projects directamente en el Excel (`proyectos.sincronizar` + `reemplazar_filas`), sin tocar el resto de la hoja, y registra la lámina como pendiente. Los proyectos `sin_aparecer` van al resumen como aviso, no como fallo.
 - [ ] **Step 4:** Ejecutar. Esperado: PASS.
 - [ ] **Step 5:** Commit `orquestador semanal`.
 
@@ -251,7 +269,7 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - [ ] **Step 2:** Ejecutar. Esperado: FAIL.
 - [ ] **Step 3:** Implementar. El mensaje de commit lista las celdas por fuente y mes.
 - [ ] **Step 4:** Ejecutar. Esperado: PASS.
-- [ ] **Step 5:** Commit `publicación y alertas`. Pedir visto bueno para subir a `main` (hito 13).
+- [ ] **Step 5:** Commit `publicación y alertas`. Subir a `main` (hito 13).
 
 ### Task 14: Workflow semanal y documentación corta
 
@@ -281,7 +299,7 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - [ ] **Step 2:** Crear el tag `pre-limpieza` sobre el commit actual y subirlo.
 - [ ] **Step 3:** Escribir en `tests/test_limpieza.py`: el Excel limpio abre con `openpyxl`; conserva `chart2` (partes idénticas) y la tabla unificada ACERA (B60:H74) sin errores de fórmula; el pipeline sigue pasando todas las pruebas.
 - [ ] **Step 4:** Quitar `chart1` y sus partes (`drawing1`, `chart1`, relaciones y tipos de contenido), vaciar filas 17-57 y las columnas H y X del XML, y borrar `E ABIERTA/` y `historial/`. Ejecutar `pytest -v`. Esperado: PASS.
-- [ ] **Step 5:** Commit aparte `limpieza: quitar chart1, serie de E. Abierta y carpetas obsoletas`. Pedir visto bueno para subir a `main` (hito 16).
+- [ ] **Step 5:** Commit aparte `limpieza: quitar chart1, serie de E. Abierta y carpetas obsoletas`. Subir a `main` (hito 16).
 
 ---
 

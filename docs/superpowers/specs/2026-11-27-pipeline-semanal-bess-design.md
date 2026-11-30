@@ -95,8 +95,8 @@ Las pruebas ejecutan cada extractor sobre los PDFs que ya están en el repo y co
 
 **Verificación previa obligatoria (pedida por Nicolás):** antes de borrar, comprobar que `chart1` y las columnas H y X no alimentan el PPT. El `.pptx` está fuera del repo, así que hace falta una copia: la sube Nicolás, o se busca en su Drive con el conector si está ahí. Se leen los gráficos y vínculos del PPT y se listan las hojas y rangos de este Excel que referencian. El `.pptx` no se modifica. Si algo del PPT depende de lo que se iba a borrar, se detiene la limpieza y se pregunta.
 
-### 5.10 Main Future Projects (mi decisión)
-La primera versión **no modifica** esa lista. El script escribe los candidatos a alta o baja (proyectos ≥ ~1.000 MWh que aparecen o pasan a operación en las tablas de Min. Energía) en `estado/candidatos_proyectos.md`, sin alerta. La lista se actualiza cuando Nicolás lo pida.
+### 5.10 Main Future Projects (actualizado el 2026-11-30 por pedido de Nicolás)
+El Excel es el registro, así que la lista **se actualiza sola** en la hoja "Market Share Estimate" (sección 7). Solo contiene proyectos de almacenamiento que **aún no están en operación** y tienen **≥ 1.000 MWh**. Con cada reporte nuevo de Min. Energía: se agregan los proyectos nuevos que cumplan, se quitan los que pasaron a operación (la fila sale de la tabla) y se actualiza la etapa de los que avanzaron. Un proyecto que desaparece de las tablas sin pasar a operación no se borra: se avisa. El resto de esa hoja (market share) no se completa ni se mantiene.
 
 ### 5.11 Modo "solo avisar" al inicio (ajuste de Nicolás)
 Las primeras 3 o 4 corridas semanales hacen todo el trabajo (detectar, extraer, validar, armar el Excel nuevo) pero **no hacen commit**. Una variable del repo (`PUBLICAR`) controla el modo; Nicolás la cambia a `true` cuando decide activar el commit directo.
@@ -107,7 +107,9 @@ Las primeras 3 o 4 corridas semanales hacen todo el trabajo (detectar, extraer, 
 
 1. **Sin API de Anthropic (cambio del 2026-11-27, reemplaza su respuesta anterior):** la lectura de la lámina de Min. Energía la hace Claude en una sesión de Claude Code (ver 5.3). No hace falta clave ni límite de gasto.
 2. **Limpieza del 5.9: sí, pero al final,** en un commit aparte y con el tag `pre-limpieza`. Antes de borrar se verifica que `chart1` y las columnas H y X no alimenten el PPT.
-3. **Punto de partida del Excel:** se sube a `main` antes del plan, junto con los 5 PDFs de respaldo y este diseño, mostrándole antes el diff del Excel.
+3. **Punto de partida del Excel:** se subió a `main` (commit `a9d0cd7`) tras mostrarle el diff.
+4. **Subidas a `main`:** automáticas, sin pedirle permiso (2026-11-30).
+5. **PPT:** por ahora se asume que no existe. El Excel debe conservar los datos de cada reporte, la matriz energética del Coordinador y Main Future Projects.
 
 ## 7. Qué queda para quien construya
 Estructura de carpetas y librerías, rangos de variación (a partir del histórico), día y hora del cron, formato exacto del manifiesto, y la prueba de viabilidad desde GitHub Actions descrita en 5.1.
