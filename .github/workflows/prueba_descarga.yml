@@ -1,0 +1,91 @@
+name: prueba-descarga
+
+# Tarea 1 del plan: ¿se pueden bajar los PDFs de las fuentes abiertas desde un runner de GitHub?
+# No hace commit. Cada fuente es un paso separado: el resultado de cada paso (éxito o fallo)
+# es el resultado de la prueba. Si una fuente bloquea (401/403/429), el paso falla y NO se evade.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/test-scraplingserver-sources-fc59du]
+    paths: [".github/workflows/prueba_descarga.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  descarga:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+
+      - name: "Descarga ACERA (oct-26)"
+        if: always()
+        run: |
+          python scripts/descargar_pdf.py "https://cdn.acera.cl/wp-content/uploads/2026/11/2026-10-Boletin-Estadisticas-ACERA.pdf" --fuente ACERA --nombre 202610_ACERA.pdf | tee salida.json
+          python - <<'EOF'
+          import json
+          d = json.loads(open("salida.json").read().strip().splitlines()[-1])
+          assert d["sha256"].startswith("61264b53a58e9f80"), d
+          print("OK", d["estado"], d["bytes"])
+          EOF
+
+      - name: "Descarga Generadoras (sep-26)"
+        if: always()
+        run: |
+          python scripts/descargar_pdf.py "https://generadoras.cl/wp-content/uploads/2026/11/Boletin_septiembre_2026.pdf" --fuente Generadoras | tee salida.json
+          python - <<'EOF'
+          import json
+          d = json.loads(open("salida.json").read().strip().splitlines()[-1])
+          assert d["sha256"].startswith("39570c890edc2531"), d
+          print("OK", d["estado"], d["bytes"])
+          EOF
+
+      - name: "Descarga Coordinador (cierre sep-26)"
+        if: always()
+        run: |
+          python scripts/descargar_pdf.py "https://www.coordinador.cl/wp-content/uploads/2026/10/CEN_Informe_Mensual_SEN_Sep26.pdf" --fuente Coordinador --nombre 202609_Coordinador_InformeMensual.pdf | tee salida.json
+          python - <<'EOF'
+          import json
+          d = json.loads(open("salida.json").read().strip().splitlines()[-1])
+          assert d["sha256"].startswith("49145542b8317434"), d
+          print("OK", d["estado"], d["bytes"])
+          EOF
+
+      - name: "Listado ACERA"
+        if: always()
+        run: |
+          python - <<'EOF'
+          import urllib.request
+          r = urllib.request.urlopen(urllib.request.Request("https://www.acera.cl/centro-de-informacion/", headers={"User-Agent": "BESS-Chile-Report-bot/1.0"}), timeout=60)
+          html = r.read().decode("utf-8", "replace")
+          print("HTTP", r.status, len(html))
+          assert "2026-10-Boletin-Estadisticas-ACERA.pdf" in html
+          EOF
+
+      - name: "Listado Generadoras"
+        if: always()
+        run: |
+          python - <<'EOF'
+          import urllib.request
+          r = urllib.request.urlopen(urllib.request.Request("https://generadoras.cl/category/boletines-mensuales/", headers={"User-Agent": "BESS-Chile-Report-bot/1.0"}), timeout=60)
+          html = r.read().decode("utf-8", "replace")
+          print("HTTP", r.status, len(html))
+          assert "boletin-generadoras-de-chile-septiembre-2026" in html
+          EOF
+
+      - name: "Listado Coordinador"
+        if: always()
+        run: |
+          python - <<'EOF'
+          import urllib.request
+          u = "https://www.coordinador.cl/reportes/documentos/informe-mensual-coordinador-electrico-nacional/2026-informe-mensual-coordinador-electrico-nacional"
+          r = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "BESS-Chile-Report-bot/1.0"}), timeout=60)
+          html = r.read().decode("utf-8", "replace")
+          print("HTTP", r.status, len(html))
+          assert "CEN_Informe_Mensual_SEN_Sep26.pdf" in html
+          EOF

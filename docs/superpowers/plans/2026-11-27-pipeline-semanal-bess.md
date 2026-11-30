@@ -20,7 +20,9 @@
 - Validaciones: Coordinador, suma de categorías dentro de 0,2 % del total → publica; entre 0,2 % y 1 % → publica como "anomalía"; sobre 1 % → bloquea. MWh/MW entre 2 y 8 horas. Generadoras: las filas suman el total. Lámina: operativos + pruebas + construcción + declarado = total ±2 MW.
 - Min. Energía: si texto y tabla difieren, vale la tabla y se anotan ambos. `Z` = construcción + declarado, como fórmula `=+(a+b)`.
 - Modo "solo avisar" mientras `PUBLICAR` no sea `true`: sin commit; resumen semanal aunque todo salga bien. Con `PUBLICAR=true`: commit directo a `main`, alertas solo ante fallos.
-- Sin API de Anthropic. E. Abierta, `chart1` y el PPT quedan fuera. No tocar ningún `.pptx`.
+- Sin API de Anthropic. E. Abierta, `chart1` y el PPT quedan fuera. No tocar ningún `.pptx`. Por ahora se asume que el PPT no existe (decisión de Nicolás del 2026-11-27).
+- **El Excel es el registro.** Debe conservar y mantener al día: (1) los datos de cada reporte (hoja BESS, por fuente y mes), (2) la matriz energética según el Coordinador (hoja Energy Matrix) y (3) Main Future Projects. Ninguna tarea, ni la limpieza final, puede quitar ni dejar sin actualizar esas tres cosas.
+- Método de ejecución elegido por Nicolás: **nativo** (se implementa en una sola sesión y al final revisa un agente nuevo sobre toda la rama).
 - Todos los commits van a la rama `claude/test-scraplingserver-sources-fc59du`. A `main` solo con el visto bueno de Nicolás (hitos: tareas 1, 8, 13 y 16).
 
 ## Review Focus
@@ -275,7 +277,7 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - Delete: `E ABIERTA/`, `historial/`
 - Create: `docs/superpowers/plans/2026-11-27-verificacion-ppt.md`
 
-- [ ] **Step 1:** **Verificar el PPT.** Conseguir una copia del `.pptx` (la sube Nicolás o se busca en su Drive con el conector); listar los gráficos y vínculos del PPT y qué hojas y rangos de este Excel referencian; escribir el resultado en `verificacion-ppt.md`. **Gate:** si algo depende de `chart1`, de las filas 17-57 o de las columnas H y X, detenerse y consultar a Nicolás. No se modifica el `.pptx`.
+- [ ] **Step 1:** **PPT: se omite la verificación** (Nicolás pidió asumir que el PPT no existe). En su lugar, escribir en `verificacion-ppt.md` esa decisión con fecha y pedir a Nicolás una confirmación por escrito antes de borrar. **Gate:** esa confirmación; además, comprobar que `chart1`, las filas 17-57 y las columnas H y X no contienen nada de las tres cosas que el Excel debe conservar (ver Global Constraints). Si hubiera un `.pptx` más adelante, se revisa antes de seguir.
 - [ ] **Step 2:** Crear el tag `pre-limpieza` sobre el commit actual y subirlo.
 - [ ] **Step 3:** Escribir en `tests/test_limpieza.py`: el Excel limpio abre con `openpyxl`; conserva `chart2` (partes idénticas) y la tabla unificada ACERA (B60:H74) sin errores de fórmula; el pipeline sigue pasando todas las pruebas.
 - [ ] **Step 4:** Quitar `chart1` y sus partes (`drawing1`, `chart1`, relaciones y tipos de contenido), vaciar filas 17-57 y las columnas H y X del XML, y borrar `E ABIERTA/` y `historial/`. Ejecutar `pytest -v`. Esperado: PASS.
