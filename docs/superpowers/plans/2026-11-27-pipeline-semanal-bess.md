@@ -42,6 +42,7 @@
 pipeline/
   modelos.py          Periodo, Triple, Escritura, ExtraccionError, FueraDeRango, CeldaOcupada (cada Lectura* vive en el módulo de su fuente)
   periodos.py         parseo de períodos desde el texto de cada informe
+  pdf.py              texto(pdf) con pdftotext y entero('3.672') (compartido por los extractores)
   fuentes/{acera,generadoras,coordinador,minenergia}.py   extractores (texto del PDF)
   lamina.py           pendientes de lámina y su resolución
   proyectos.py        sincroniza Main Future Projects con el último reporte de Min. Energía
@@ -100,11 +101,11 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - Consumes: `Periodo`, `Triple`, `ExtraccionError`, `de_titulo_acera`.
 - Produces: `extraer(pdf: Path) -> LecturaAcera(periodo: Periodo, operacion: Triple, pruebas: Triple, construccion: Triple)`.
 
-- [ ] **Step 1:** Escribir `test_acera.py`, parametrizada con los PDFs existentes (`ACERA/2026-0X-Boletin-Estadisticas-ACERA.pdf`, `ACERA/2026060X_ACERA.pdf`) y los valores esperados leídos del Excel con `excel_val` (columnas E, J, P, T, AA, AE; fila = 3 + mes). Casos fijos: mar-26 `operacion == (1691, 6964)`, `pruebas == (1832, 7102)`, `construccion == (6385, 29018)`; sep-26 `(3125, 13555)`, `(3017, 13735)`, `(5130, 22123)`; oct-26 `(3672, 17202)`, `(2880, 11659)`, `(4837, 21078)`. Más `test_falla_sin_tabla_6`: un PDF de otra fuente lanza `ExtraccionError`.
-- [ ] **Step 2:** Ejecutar `pytest tests/test_acera.py -v`. Esperado: FAIL.
-- [ ] **Step 3:** Implementar `extraer` con `pdftotext -layout`: localizar el título "Tabla 6. Capacidad instalada de Almacenamiento…" (de ahí el período) y la fila `BESS` con tres pares "MW – MWh".
-- [ ] **Step 4:** Ejecutar. Esperado: PASS; los meses con discrepancia contra el Excel van a `tests/discrepancias.md` como `xfail`.
-- [ ] **Step 5:** Commit `extractor ACERA`.
+- [x] **Step 1:** Escribir `test_acera.py`, parametrizada con los PDFs existentes (`ACERA/2026-0X-Boletin-Estadisticas-ACERA.pdf`, `ACERA/2026060X_ACERA.pdf`) y los valores esperados leídos del Excel con `excel_val` (columnas E, J, P, T, AA, AE; fila = 3 + mes). Casos fijos: mar-26 `operacion == (1691, 6964)`, `pruebas == (1832, 7102)`, `construccion == (6385, 29018)`; sep-26 `(3125, 13555)`, `(3017, 13735)`, `(5130, 22123)`; oct-26 `(3672, 17202)`, `(2880, 11659)`, `(4837, 21078)`. Más `test_falla_sin_tabla_6`: un PDF de otra fuente lanza `ExtraccionError`.
+- [x] **Step 2:** Ejecutar `pytest tests/test_acera.py -v`. Esperado: FAIL.
+- [x] **Step 3:** Implementar `extraer` con `pdftotext -layout`: localizar el título "Tabla 6. Capacidad instalada de Almacenamiento…" (de ahí el período) y la fila `BESS` con tres pares "MW – MWh".
+- [x] **Step 4:** Ejecutar. Esperado: PASS; los meses con discrepancia contra el Excel van a `tests/discrepancias.md` como `xfail`.
+- [x] **Step 5:** Commit `extractor ACERA`.
 
 ### Task 4: Extractor Generadoras
 
