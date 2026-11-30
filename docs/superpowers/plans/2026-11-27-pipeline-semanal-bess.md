@@ -176,11 +176,11 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 **Interfaces:**
 - Produces: `Veredicto` (enum `OK`, `ANOMALIA`, `BLOQUEO`); `suma_categorias(total_reportado: float, categorias: dict[str,float]) -> Veredicto`; `horas(mw: float, mwh: float) -> Veredicto` (OK si 2 ≤ MWh/MW ≤ 8); `suma_filas(total: int, filas: list[int]) -> Veredicto`; `variacion(anterior: float|None, nuevo: float, max_ratio: float) -> Veredicto`; `calibrar_rangos(excel: Path) -> dict` (rango por columna a partir de los cambios mes a mes del histórico).
 
-- [ ] **Step 1:** Escribir `test_validaciones.py`: Coordinador sep `suma_categorias(41314.9, <categorías sep>) == OK`; agosto (suma 41192.77 vs 41196.1) `== OK`; un total desviado 0,5 % `== ANOMALIA`; desviado 1,5 % `== BLOQUEO`; `horas(3672, 17202) == OK`; `horas(100, 900) == BLOQUEO`; `suma_filas(3565, [2093,45,1356,71]) == OK`; `calibrar_rangos` sobre el Excel versionado devuelve un rango que contiene todos los cambios mensuales históricos.
-- [ ] **Step 2:** Ejecutar. Esperado: FAIL.
-- [ ] **Step 3:** Implementar con los umbrales de Global Constraints. `max_ratio` inicial = 1,5 × el mayor cambio relativo histórico de esa columna, guardado en `estado/rangos.json`.
-- [ ] **Step 4:** Ejecutar. Esperado: PASS.
-- [ ] **Step 5:** Commit `validaciones`. Subir a `main` (hito 8: extractores y validaciones).
+- [x] **Step 1:** Escribir `test_validaciones.py`: Coordinador sep `suma_categorias(41314.9, <categorías sep>) == OK`; agosto (suma 41192.77 vs 41196.1) `== OK`; un total desviado 0,5 % `== ANOMALIA`; desviado 1,5 % `== BLOQUEO`; `horas(3672, 17202) == OK`; `horas(100, 900) == BLOQUEO`; `suma_filas(3565, [2093,45,1356,71]) == OK`; `calibrar_rangos` sobre el Excel versionado devuelve un rango que contiene todos los cambios mensuales históricos.
+- [x] **Step 2:** Ejecutar. Esperado: FAIL.
+- [x] **Step 3:** Implementar con los umbrales de Global Constraints. `max_ratio` inicial = 1,5 × el mayor cambio relativo histórico de esa columna, guardado en `estado/rangos.json`.
+- [x] **Step 4:** Ejecutar. Esperado: PASS.
+- [x] **Step 5:** Commit `validaciones`. Subir a `main` (hito 8: extractores y validaciones).
 
 ### Task 9: Escritor XML del Excel
 
