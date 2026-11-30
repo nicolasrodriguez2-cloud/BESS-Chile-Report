@@ -31,16 +31,11 @@ def test_generadoras_septiembre():
     assert {r: e[r].valor for r in e} == {"C12": 3565, "I12": 16089, "M12": 2521, "S12": 10941, "Y12": 5346, "AD12": 23402}
 
 
-def test_min_octubre_con_lamina_usa_la_tabla_y_escribe_z_como_formula():
+def test_min_octubre_usa_las_tablas_y_z_es_solo_construccion():
     l = minenergia.extraer(RAIZ / "MIN ENERGIA" / "reporte_de_proyectos_-_octubre_2026.pdf")
-    e = _por_ref(escrituras_min(l, {"declarado": 819}))
+    e = _por_ref(escrituras_min(l))
     assert e["D13"].valor == 3880 and e["N13"].valor == 2887          # pruebas: vale la tabla, no el texto (2.917)
-    assert e["Z13"].formula == "+(3607+819)" and e["Z13"].cache == 4426
-
-
-def test_min_sin_lamina_no_escribe_z():
-    l = minenergia.extraer(RAIZ / "MIN ENERGIA" / "reporte_de_proyectos_-_octubre_2026.pdf")
-    assert "Z13" not in _por_ref(escrituras_min(l, None))
+    assert e["Z13"].valor == 3607 and e["Z13"].formula is None         # sin el "declarado" de la lámina
 
 
 def test_coordinador_columna_o_con_formula():

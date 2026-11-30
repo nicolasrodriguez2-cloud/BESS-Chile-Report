@@ -19,7 +19,6 @@ from pathlib import Path
 
 import openpyxl
 
-from . import lamina as lam
 from .descarga import UA, Descarga, _robots_ok
 from .descarga import descargar as descargar_real
 from .descubrimiento import Hallazgo, descubrir
@@ -147,7 +146,6 @@ def ejecutar(raiz: Path, publicar: bool, *, hoy: date | None = None, abrir=None,
                     res.cambios_proyectos = actualizar_tabla(libro, minenergia.proyectos(pdf_max), p_max)
                 except Exception as e:  # noqa: BLE001
                     res.fallos["Main Future Projects"] = str(e)
-        _completar_z(raiz, libro, valores, manifiesto, res)
 
         if res.escritas or (res.cambios_proyectos and (res.cambios_proyectos.altas or res.cambios_proyectos.bajas or res.cambios_proyectos.cambios_etapa)):
             libro.guardar(trabajo)
@@ -221,16 +219,10 @@ def _procesar(h: Hallazgo, i: int, tmp: Path, raiz: Path, libro: LibroXml, valor
         if estado_col == "conflicto":
             raise ExtraccionError(f"Energy Matrix columna {col} ya tiene otros valores que los del informe de {p.año}-{p.mes:02d}")
     else:  # Ministerio_Energia
-        estado_dir = raiz / "estado"
-        json_lamina = estado_dir / "laminas" / f"{p.año}{p.mes:02d}.json"
-        z_vacio = valores["BESS"][f"Z{fila_bess(p)}"].value in (None, "")
-        if not json_lamina.exists() and z_vacio:  # si Z ya tiene dato no hay nada que leer de la lámina
-            png = estado_dir / "laminas_png" / f"{p.año}{p.mes:02d}.png"
-            png.parent.mkdir(parents=True, exist_ok=True)
-            minenergia.renderizar_lamina(pdf, png)
-            lam.registrar_pendiente(p, png, l, estado=estado_dir)
-        esc = escrituras_min(l, json.loads(json_lamina.read_text(encoding="utf-8")) if json_lamina.exists() else None)
-        extra = {"construccion_mw": l.construccion_mw}
+        esc = escrituras_min(l)
+        if valores["BESS"][f"Z{fila_bess(p)}"].value not in (None, ""):
+            esc = [e for e in esc if e.ref != f"Z{fila_bess(p)}"]  # los Z de meses ya cargados incluyen el declarado de la lámina: no se comparan
+        extra = {}
 
     _validar_variacion(esc, valores, rangos)
     libres, conflictos = [], []
@@ -255,30 +247,10 @@ def _procesar(h: Hallazgo, i: int, tmp: Path, raiz: Path, libro: LibroXml, valor
     manifiesto.registrar(h.fuente, p, h.url, sha, {e.ref: _nuevo_valor(e) for e in esc} | extra, origen=h.origen)
 
 
-def _completar_z(raiz: Path, libro: LibroXml, valores, manifiesto: Manifiesto, res: Resultado) -> None:
-    """Cuando Claude resuelve una lámina después de procesado el reporte, aquí se escribe la celda Z que quedó pendiente."""
-    for ruta in sorted((raiz / "estado" / "laminas").glob("*.json")):
-        clave = ruta.stem
-        p = Periodo(int(clave[:4]), int(clave[4:]))
-        if p.año != 2026:
-            continue
-        reg = next((r for r in manifiesto.reportes if r["fuente"] == "Ministerio_Energia" and r["periodo"] == f"{p.año}-{p.mes:02d}"), None)
-        if reg is None or "construccion_mw" not in reg["valores"] or valores["BESS"][f"Z{fila_bess(p)}"].value not in (None, ""):
-            continue
-        if any(f == "Ministerio_Energia" and q == p for f, q, _ in res.escritas):
-            continue
-        lamina = json.loads(ruta.read_text(encoding="utf-8"))
-        e = Escritura("BESS", f"Z{fila_bess(p)}", formula=f"+({reg['valores']['construccion_mw']}+{lamina['declarado']})",
-                      cache=reg["valores"]["construccion_mw"] + lamina["declarado"])
-        aplicar(libro, [e])
-        res.escritas.append(("Ministerio_Energia", p, e))
-
-
 def _resumen(res: Resultado, publicar: bool, hoy: date, raiz: Path) -> str:
     modo = "publicación activa" if publicar else "solo avisar (no se cambia nada en el repo)"
     t = [f"## Corrida semanal {hoy.isoformat()} — {modo}", ""]
-    pend = lam.pendientes(estado=raiz / "estado")
-    if not (res.escritas or res.fallos or res.avisos or res.omitidos or res.cambios_proyectos or pend):
+    if not (res.escritas or res.fallos or res.avisos or res.omitidos or res.cambios_proyectos):
         t.append("Sin novedades." + (f" Ya reflejados: {', '.join(res.reflejados)}." if res.reflejados else ""))
         return "\n".join(t)
     if res.escritas:
@@ -299,8 +271,6 @@ def _resumen(res: Resultado, publicar: bool, hoy: date, raiz: Path) -> str:
     if res.avisos:
         t.append("\n### Avisos")
         t.extend(f"- {a}" for a in res.avisos)
-    if pend:
-        t.append("\n### Láminas de Min. Energía pendientes de lectura\n" + ", ".join(f"{p.año}-{p.mes:02d}" for p in pend))
     if res.fallos:
         t.append("\n### Fallos")
         t.extend(f"- {k}: {v}" for k, v in res.fallos.items())

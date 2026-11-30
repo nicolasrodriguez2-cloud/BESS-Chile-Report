@@ -42,14 +42,12 @@ def escrituras_generadoras(l: LecturaGeneradoras) -> list[Escritura]:
                              "Y": l.construccion[0], "AD": l.construccion[1]})
 
 
-def escrituras_min(l: LecturaMin, lamina: dict | None) -> list[Escritura]:
-    """D = operativos y N = pruebas (de la tabla). Z = construcción (tabla) + declarado (lámina), solo si la lámina está resuelta."""
+def escrituras_min(l: LecturaMin) -> list[Escritura]:
+    """D = operativos, N = pruebas y Z = construcción, todo de las tablas del informe (vale la tabla, no el texto).
+    Hasta octubre de 2026 Z sumaba además el "declarado" de la lámina; desde noviembre es solo la tabla."""
     r = fila_bess(l.periodo)
-    salida = [Escritura("BESS", f"D{r}", valor=l.operativos_mw), Escritura("BESS", f"N{r}", valor=l.pruebas_mw)]
-    if lamina is not None:
-        suma = l.construccion_mw + lamina["declarado"]
-        salida.append(Escritura("BESS", f"Z{r}", formula=f"+({l.construccion_mw}+{lamina['declarado']})", cache=suma))
-    return salida
+    return [Escritura("BESS", f"D{r}", valor=l.operativos_mw), Escritura("BESS", f"N{r}", valor=l.pruebas_mw),
+            Escritura("BESS", f"Z{r}", valor=l.construccion_mw)]
 
 
 def escrituras_coordinador(l: LecturaCoordinador) -> list[Escritura]:

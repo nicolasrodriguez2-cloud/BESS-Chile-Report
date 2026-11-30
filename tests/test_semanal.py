@@ -26,10 +26,10 @@ CELDAS_GEN_SEP = ["C12", "I12", "M12", "S12", "Y12", "AD12"]
 
 @pytest.fixture
 def repo(tmp_path):
-    """Copia mínima del repo: Excel, fuentes.yml y las lecturas de lámina ya resueltas. Sin carpeta MIN ENERGIA."""
+    """Copia mínima del repo: Excel y fuentes.yml. Sin carpeta MIN ENERGIA."""
     shutil.copyfile(glob.glob(str(RAIZ / "Informaci*reportes_Mensuales.xlsx"))[0], tmp_path / "Información_reportes_Mensuales.xlsx")
     shutil.copyfile(RAIZ / "fuentes.yml", tmp_path / "fuentes.yml")
-    shutil.copytree(RAIZ / "estado" / "laminas", tmp_path / "estado" / "laminas")
+    (tmp_path / "estado").mkdir()
     return tmp_path
 
 
@@ -150,23 +150,19 @@ def _con_min(repo, *meses):
         shutil.copyfile(RAIZ / "MIN ENERGIA" / f"reporte_de_proyectos_-_{m}_2026.pdf", carpeta / f"reporte_de_proyectos_-_{m}_2026.pdf")
 
 
-def test_min_energia_sin_z_vacio_no_pide_lamina(repo):
+def test_min_energia_con_z_ya_cargado_no_lo_compara(repo):
+    """Los Z de meses viejos incluyen el declarado de la lámina; el Z de la tabla sola no debe verse como conflicto."""
     _con_min(repo, "octubre")
-    (repo / "estado" / "laminas" / "202610.json").unlink()                 # no hay lámina resuelta, pero Z13 ya tiene dato
-    from pipeline.lamina import pendientes
     r = correr(repo, publicar=True)
-    assert r.fallos == {} and pendientes(estado=repo / "estado") == []
+    assert r.fallos == {} and valor(repo, "Z13") == 4426
 
 
-def test_min_energia_con_z_vacio_deja_la_lamina_pendiente(repo):
+def test_min_energia_con_z_vacio_escribe_solo_la_tabla(repo):
     _con_min(repo, "octubre")
-    (repo / "estado" / "laminas" / "202610.json").unlink()
     editar_celdas(excel(repo), vaciar=["Z13"])
-    from pipeline.lamina import pendientes
     r = correr(repo, publicar=True)
-    assert r.fallos == {} and pendientes(estado=repo / "estado") == [Periodo(2026, 10)]
-    assert (repo / "estado" / "laminas_png" / "202610.png").exists()
-    assert valor(repo, "Z13") is None                                        # Z espera a que Claude lea la lámina
+    assert r.fallos == {}
+    assert valor(repo, "Z13") == 3607
 
 
 def test_main_future_projects_se_sincroniza_una_vez_con_el_reporte_mas_reciente(repo):

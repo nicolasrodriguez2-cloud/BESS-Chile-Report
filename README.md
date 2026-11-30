@@ -9,7 +9,7 @@ Registro de la capacidad de almacenamiento (BESS) y la matriz eléctrica de Chil
 | `Información_reportes_Mensuales.xlsx` | El registro. Hoja **BESS** (datos por reporte y mes), **Energy Matrix** (matriz por tecnología según el Coordinador, con su gráfico de torta) y **Market Share Estimate** (solo la tabla "Main Future Projects": proyectos aún no en operación y de 1.000 MWh o más). |
 | `ACERA/`, `GENERADORAS/`, `COORDINADOR/`, `MIN ENERGIA/` | PDFs que respaldan cada cifra. Los tres primeros los descarga el pipeline desde los sitios públicos; los de `MIN ENERGIA/` los sube Nicolás a mano (energia.gob.cl bloquea siempre). |
 | `pipeline/` | El código: un extractor por fuente, validaciones, escritura del Excel a nivel XML (guardar con `openpyxl` borraría los gráficos), publicación y alertas. |
-| `estado/` | Estado del pipeline: lecturas de láminas de Min. Energía, láminas pendientes y `aceptadas.json` (diferencias ya revisadas que no deben alertar). |
+| `estado/` | Estado del pipeline: `manifiesto.json` (qué reportes ya se procesaron) y `aceptadas.json` (diferencias ya revisadas que no deben alertar). |
 | `tests/` | Pruebas con los PDFs del repo y el Excel. `tests/discrepancias.md` anota dónde un PDF y el Excel no coinciden. |
 | `fuentes.yml` | Las fuentes y su método (público o manual). |
 | `docs/superpowers/` | Diseño y plan del pipeline. |
@@ -30,5 +30,6 @@ Cada lunes (también a mano desde Actions → *semanal* → Run workflow):
 ## Lo que sigue siendo manual
 
 - Subir a `MIN ENERGIA/` el PDF mensual del Ministerio.
-- La lámina de Min. Energía ("declarado en construcción" solo existe como imagen): Claude lee dos números siguiendo `pipeline/tarea_lamina.md`.
 - El PowerPoint (confidencial, nunca se sube al repo).
+
+`BESS!Z` (construcción, Min. Energía): hasta octubre de 2026 suma además el "declarado" que solo estaba en una imagen; desde noviembre es solo la tabla del informe, para que todo corra sin Claude. La serie tiene un salto en ese punto.

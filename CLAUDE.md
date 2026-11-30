@@ -19,5 +19,5 @@ El Excel `Información_reportes_Mensuales.xlsx` se mantiene solo: un pipeline en
 2. Si un extractor falla porque el PDF cambió de formato: arregla `pipeline/fuentes/<fuente>.py` guiándote por `pytest` (las pruebas usan los PDFs del repo y el Excel). Anota en `tests/discrepancias.md` cualquier diferencia entre un PDF y el Excel y deja que Nicolás decida cuál manda.
 3. Ejecuta `pytest` completo antes de subir cambios.
 
-## Lámina de Min. Energía (tarea de Claude)
-El dato "declarado en construcción" solo está como imagen. Cuando `estado/pendientes.json` tenga láminas, sigue `pipeline/tarea_lamina.md`: lee solo dos números de la imagen; si no se leen claros, no cargues nada.
+## Columna Z (Min. Energía)
+Desde noviembre de 2026 `Z` (construcción) es solo la tabla del informe, sin Claude ni lámina. Hasta octubre incluye además el "declarado" de la lámina; esos meses no se tocan.

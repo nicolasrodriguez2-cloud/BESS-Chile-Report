@@ -1,7 +1,7 @@
 import pytest
 
 from pipeline.fuentes import minenergia
-from pipeline.fuentes.minenergia import extraer, proyectos, renderizar_lamina
+from pipeline.fuentes.minenergia import extraer, proyectos
 from pipeline.modelos import ExtraccionError, Periodo
 from tests.conftest import RAIZ, excel_val
 
@@ -32,13 +32,6 @@ def test_coincide_con_el_excel(mes, fila):
     l = extraer(pdf(mes))
     assert excel_val("BESS", f"D{fila}") == l.operativos_mw
     assert excel_val("BESS", f"N{fila}") == l.pruebas_mw
-
-
-@pytest.mark.parametrize("mes", ["agosto", "septiembre", "octubre"])
-def test_lamina_en_la_pagina_6(mes, tmp_path):
-    destino = tmp_path / "lamina.png"
-    assert renderizar_lamina(pdf(mes), destino) == 6
-    assert destino.exists() and destino.stat().st_size > 10_000
 
 
 def _por_nombre(lista, fragmento):

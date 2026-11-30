@@ -16,7 +16,6 @@ from ..pdf import entero, texto
 from ..periodos import de_corte_min
 
 ULTIMO_MES_FORMATO_ANTERIOR = Periodo(2026, 3)  # enero-marzo no traen el resumen 'con X MW ya operativos'
-_TITULO_LAMINA = "Estado de avance sistemas de almacenamiento"
 _TABLA = re.compile(r"Tabla (\d+)\.\s+Sistemas de almacenamiento en (operaci[oó]n|pruebas|construcci[oó]n)")
 _DATOS = re.compile(
     r"\b(?:SEN|SEA|SEM)\s+(BESS[^\d]*?)\s+(\d[\d\.]*)\*?(?:\s+(\d[\d\.]*)\*?)?(?:\s+(\d[\d\.]*)\*?)?(?:\s+([a-zñ]+-\d{2}))?\s*$"
@@ -115,21 +114,6 @@ def extraer(pdf: Path) -> LecturaMin:
         construccion_mw=construccion[1],  # (inversión USD, MW, MWh)
         construccion_mw_texto=texto_pc[1] if texto_pc else None,
     )
-
-
-def renderizar_lamina(pdf: Path, destino: Path) -> int:
-    """Escribe en `destino` (PNG) la página de la lámina 'Estado de avance sistemas de almacenamiento'. Devuelve su n.º de página."""
-    t = texto(pdf)
-    for i, pagina in enumerate(t.split("\f"), start=1):
-        if _TITULO_LAMINA in pagina:
-            r = subprocess.run(
-                ["pdftoppm", "-f", str(i), "-l", str(i), "-r", "110", "-png", "-singlefile", str(pdf), str(destino.with_suffix(""))],
-                capture_output=True, text=True,
-            )
-            if r.returncode != 0 or not destino.exists():
-                raise ExtraccionError(f"{pdf.name}: pdftoppm no generó la lámina: {r.stderr.strip()[:100]}")
-            return i
-    raise ExtraccionError(f"{pdf.name}: no está la lámina '{_TITULO_LAMINA}'")
 
 
 def proyectos(pdf: Path) -> list[Proyecto]:
