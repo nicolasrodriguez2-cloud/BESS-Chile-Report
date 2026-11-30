@@ -59,3 +59,16 @@ def test_falla_si_falta_una_categoria(monkeypatch):
 def test_formula_historica_en_formato_antiguo():
     l = extraer(C / "CEN_Informe_Mensual_SEN_Ago26_v2.pdf")  # total 2.357,2 MW x 56,0 %
     assert l.pruebas_bess_formula == "2357.2*0.56"
+
+
+def test_porcentaje_bess_cuando_comparte_linea_con_otra_etiqueta():
+    """En el informe de enero el rótulo '*BESS [4]' comparte línea con 'Eólica [3]'."""
+    seccion = (
+        "                                   Solar [45]\n"
+        "                                     40,1%\n"
+        "                                 1.751,9 MW\n"
+        "                          *BESS [4]                      Eólica [3]\n"
+        "                           21,9%                          27,5%\n"
+        "                                Térmica [2]\n"
+    )
+    assert coordinador._porcentaje_bess(seccion) == "21,9"

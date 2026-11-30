@@ -1,0 +1,5 @@
+[
+  {"coincide": "Boletinpdf_Abril_2026_revAS.pdf", "motivo": "AD7: el Excel dice 24929 y el PDF 24924; ver tests/discrepancias.md, Nicolás decide"},
+  {"coincide": "CEN_Informe_Mensual_SEN_Abr26-v2.pdf", "motivo": "el total del informe tiene una errata (393647,4 en vez de 39364,7); el mes ya está cargado desde la v1"},
+  {"coincide": "reporte_de_proyectos_-_junio_2026.pdf", "motivo": "N9: el Excel dice 2760 y el reporte 2524; ver tests/discrepancias.md, Nicolás decide"}
+]

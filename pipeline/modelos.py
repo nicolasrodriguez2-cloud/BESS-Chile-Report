@@ -19,6 +19,10 @@ class ExtraccionError(Exception):
     """El PDF no tiene la estructura esperada: no se devuelve ningún dato."""
 
 
+class FormatoAnterior(ExtraccionError):
+    """Informe de un mes viejo, con otro formato, que el extractor no lee; ese mes ya está cargado a mano en el Excel."""
+
+
 class FueraDeRango(Exception):
     """El período no tiene fila/columna en el Excel (las filas de la hoja BESS son de 2026)."""
 

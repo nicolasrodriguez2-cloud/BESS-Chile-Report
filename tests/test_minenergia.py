@@ -73,3 +73,10 @@ def test_falla_sin_resumen(monkeypatch):
     monkeypatch.setattr(minenergia, "texto", lambda p, *a, **k: "texto sin nada útil")
     with pytest.raises(ExtraccionError):
         extraer(pdf("octubre"))
+
+
+@pytest.mark.parametrize("mes", ["enero", "febrero", "marzo"])
+def test_informes_de_enero_a_marzo_son_formato_anterior(mes):
+    from pipeline.modelos import FormatoAnterior
+    with pytest.raises(FormatoAnterior):
+        extraer(RAIZ / "MIN ENERGIA" / f"reporte_de_proyectos_-_{mes}_2026.pdf")

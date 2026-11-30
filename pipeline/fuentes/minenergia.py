@@ -11,10 +11,11 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..modelos import ExtraccionError, Periodo
+from ..modelos import ExtraccionError, FormatoAnterior, Periodo
 from ..pdf import entero, texto
 from ..periodos import de_corte_min
 
+ULTIMO_MES_FORMATO_ANTERIOR = Periodo(2026, 3)  # enero-marzo no traen el resumen 'con X MW ya operativos'
 _TITULO_LAMINA = "Estado de avance sistemas de almacenamiento"
 _TABLA = re.compile(r"Tabla (\d+)\.\s+Sistemas de almacenamiento en (operaci[oó]n|pruebas|construcci[oó]n)")
 _DATOS = re.compile(
@@ -94,6 +95,8 @@ def extraer(pdf: Path) -> LecturaMin:
         raise ExtraccionError(f"{pdf.name}: {e}") from None
     operativos = _numero_texto(r"con ([\d\.]+) MW ya operativos", t)
     texto_pc = _numero_texto(r"existen ([\d\.]+) MW en proceso de pruebas y ([\d\.]+) MW en construcci", t)
+    if not operativos and periodo <= ULTIMO_MES_FORMATO_ANTERIOR:
+        raise FormatoAnterior(f"{pdf.name}: informe de {periodo.año}-{periodo.mes:02d} con el formato anterior (sin el resumen 'con X MW ya operativos'); ese mes ya está cargado")
     if not operativos:
         raise ExtraccionError(f"{pdf.name}: no está el resumen 'con X MW ya operativos'")
 

@@ -101,6 +101,30 @@ def test_celda_con_otro_valor_no_se_pisa_y_se_avisa(repo):
     assert valor(repo, "E13") == 9999
 
 
+def test_discrepancia_aceptada_pasa_de_fallo_a_aviso(repo):
+    """estado/aceptadas.json: Nicolás ya vio esa diferencia y decidió dejarla; no se alerta cada semana."""
+    editar_celdas(excel(repo), poner={"E13": 9999})
+    (repo / "estado" / "aceptadas.json").write_text(
+        json.dumps([{"coincide": "2026-10-Boletin", "motivo": "E13 se corrigió a mano"}]), encoding="utf-8")
+    r = correr(repo, publicar=True)
+    assert r.fallos == {}
+    assert any("E13 se corrigió a mano" in a for a in r.avisos)
+    assert valor(repo, "E13") == 9999
+
+
+def test_reporte_de_antes_de_2026_se_omite_sin_fallo(repo, monkeypatch):
+    from pipeline import semanal
+    real = semanal.EXTRACTORES["Generadoras"].extraer
+
+    def antiguo(pdf):
+        l = real(pdf)
+        return type(l)(Periodo(2025, 12), l.operacion, l.pruebas, l.construccion, l.filas)
+    monkeypatch.setitem(semanal.EXTRACTORES, "Generadoras", type("M", (), {"extraer": staticmethod(antiguo)}))
+    r = correr(repo, publicar=False, solo_acera=False)
+    assert not any(k.startswith("Generadoras") for k in r.fallos)
+    assert any("Generadoras 2025-12" in o for o in r.omitidos)
+
+
 def test_mismo_periodo_con_otro_contenido_no_pisa(repo):
     m = Manifiesto.cargar(repo / "estado" / "manifiesto.json")
     m.registrar("ACERA", Periodo(2026, 10), "https://otra/url.pdf", "hash-distinto", {})
@@ -117,3 +141,39 @@ def test_una_fuente_caida_no_frena_a_las_demas(repo):
     assert any(k.startswith("ACERA") for k in r.fallos) and any("bloqueado" in v for v in r.fallos.values())
     assert sorted(e.ref for f, _, e in r.escritas if f == "Generadoras") == sorted(CELDAS_GEN_SEP)
     assert valor(repo, "C12") == 3565
+
+
+def _con_min(repo, *meses):
+    carpeta = repo / "MIN ENERGIA"
+    carpeta.mkdir(exist_ok=True)
+    for m in meses:
+        shutil.copyfile(RAIZ / "MIN ENERGIA" / f"reporte_de_proyectos_-_{m}_2026.pdf", carpeta / f"reporte_de_proyectos_-_{m}_2026.pdf")
+
+
+def test_min_energia_sin_z_vacio_no_pide_lamina(repo):
+    _con_min(repo, "octubre")
+    (repo / "estado" / "laminas" / "202610.json").unlink()                 # no hay lámina resuelta, pero Z13 ya tiene dato
+    from pipeline.lamina import pendientes
+    r = correr(repo, publicar=True)
+    assert r.fallos == {} and pendientes(estado=repo / "estado") == []
+
+
+def test_min_energia_con_z_vacio_deja_la_lamina_pendiente(repo):
+    _con_min(repo, "octubre")
+    (repo / "estado" / "laminas" / "202610.json").unlink()
+    editar_celdas(excel(repo), vaciar=["Z13"])
+    from pipeline.lamina import pendientes
+    r = correr(repo, publicar=True)
+    assert r.fallos == {} and pendientes(estado=repo / "estado") == [Periodo(2026, 10)]
+    assert (repo / "estado" / "laminas_png" / "202610.png").exists()
+    assert valor(repo, "Z13") is None                                        # Z espera a que Claude lea la lámina
+
+
+def test_main_future_projects_se_sincroniza_una_vez_con_el_reporte_mas_reciente(repo):
+    _con_min(repo, "agosto", "septiembre", "octubre")
+    r = correr(repo, publicar=True)
+    assert r.fallos == {}
+    assert r.cambios_proyectos is not None and sorted(r.cambios_proyectos.bajas) == ["BESS - Gabriela Solar", "BESS Elena Fase I"]
+    ws = openpyxl.load_workbook(excel(repo))["Market Share Estimate"]
+    nombres = [ws[f"A{r_}"].value for r_ in range(93, 100)]
+    assert len(r.cambios_proyectos.filas_nuevas) == 7 and None not in nombres and ws["A100"].value is None

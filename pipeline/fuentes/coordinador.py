@@ -58,6 +58,22 @@ def _g(v: float) -> str:
     return f"{v:g}"
 
 
+def _porcentaje_bess(seccion: str) -> str | None:
+    """Porcentaje bajo el rótulo '*BESS [n]': la primera cifra con '%' de la línea siguiente más cercana a esa columna
+    (en enero el rótulo comparte línea con 'Eólica [n]', así que no basta con tomar la primera)."""
+    lineas = seccion.splitlines()
+    for i, l in enumerate(lineas):
+        r = re.search(r"\*BESS \[\d+\]", l)
+        if not r:
+            continue
+        centro = (r.start() + r.end()) / 2
+        for sig in lineas[i + 1:i + 3]:
+            cand = [(abs((m.start() + m.end()) / 2 - centro), m.group(1)) for m in re.finditer(r"([\d]+,\d+)%", sig)]
+            if cand:
+                return min(cand)[1]
+    return None
+
+
 def _pruebas_bess(t: str) -> tuple[float, str]:
     fin = re.search(r"Figura 2:", t)
     previos = [m for m in re.finditer(r"3\.1\.1\.\s*Centrales en etapa de Puesta en Servicio", t, re.IGNORECASE)
@@ -67,10 +83,10 @@ def _pruebas_bess(t: str) -> tuple[float, str]:
     seccion = t[previos[-1].start():fin.start()]  # la última mención antes de la figura (la primera es el índice)
 
     # formato antiguo: torta con "<total> MW" y "*BESS [n]" seguido de su porcentaje
-    pct = re.search(r"\*BESS \[\d+\]\s*\n\s*([\d,]+)%", seccion)
+    pct_txt = _porcentaje_bess(seccion)
     total = re.search(r"([\d\.]+,\d)\s*MW", seccion)
-    if pct and total:
-        tot, frac = _num(total.group(1)), _num(pct.group(1)) / 100
+    if pct_txt and total:
+        tot, frac = _num(total.group(1)), _num(pct_txt) / 100
         return round(tot * frac, 1), f"{_g(tot)}*{_g(frac)}"
 
     # formato nuevo: barras "<MW> [n]" sobre una fila de rótulos; cada valor va al rótulo más cercano

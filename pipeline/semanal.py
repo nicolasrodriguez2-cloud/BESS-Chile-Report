@@ -28,7 +28,7 @@ from .fuentes import acera, coordinador, generadoras, minenergia
 from .manifiesto import Manifiesto
 from .mapeo import (LETRAS_MES, aplicar, aplicar_energy_matrix, escrituras_acera, escrituras_coordinador,
                     escrituras_generadoras, escrituras_min, fila_bess)
-from .modelos import Escritura, ExtraccionError, Periodo
+from .modelos import Escritura, ExtraccionError, FormatoAnterior, Periodo
 from .proyectos import Cambios, actualizar_tabla
 from .validaciones import Veredicto, calibrar_rangos, horas, suma_categorias, variacion
 
@@ -41,6 +41,7 @@ class Resultado:
     fallos: dict[str, str] = field(default_factory=dict)
     avisos: list[str] = field(default_factory=list)
     reflejados: list[str] = field(default_factory=list)
+    omitidos: list[str] = field(default_factory=list)  # informes de meses sin fila/columna en el Excel o de formato anterior
     excel_propuesto: Path | None = None
     cambios_proyectos: Cambios | None = None
     resumen: str = ""
@@ -124,12 +125,28 @@ def ejecutar(raiz: Path, publicar: bool, *, hoy: date | None = None, abrir=None,
         trabajo = tmp / "trabajo.xlsx"
         shutil.copyfile(oficial, trabajo)
         libro = LibroXml.abrir(trabajo)
+        cola_min: list[tuple[Periodo, Path]] = []
+        aceptadas = _leer_aceptadas(raiz)
         for i, h in enumerate(hallazgos):
             clave = f"{h.fuente} {h.url or h.ruta.name}"
             try:
-                _procesar(h, i, tmp, raiz, libro, valores, rangos, manifiesto, res, descargar_fn)
+                _procesar(h, i, tmp, raiz, libro, valores, rangos, manifiesto, res, descargar_fn, cola_min)
+            except FormatoAnterior as e:
+                res.omitidos.append(str(e))
             except Exception as e:  # noqa: BLE001 - un reporte que falla no frena a los demás
-                res.fallos[clave] = str(e) if isinstance(e, ExtraccionError) or type(e).__name__ in ("FueraDeRango", "CeldaOcupada", "_Fallo") else f"error inesperado: {e!r}"
+                mensaje = str(e) if isinstance(e, ExtraccionError) or type(e).__name__ in ("FueraDeRango", "CeldaOcupada", "_Fallo") else f"error inesperado: {e!r}"
+                motivo = _aceptada(aceptadas, clave)
+                if motivo:
+                    res.avisos.append(f"{clave}: diferencia aceptada ({motivo}); detalle: {mensaje}")
+                    continue
+                res.fallos[clave] = mensaje
+        if cola_min:  # la lista de proyectos se sincroniza una sola vez, con el reporte más reciente de esta corrida
+            p_max, pdf_max = max(cola_min, key=lambda x: x[0])
+            if not any(r["fuente"] == "Ministerio_Energia" and r["periodo"] > f"{p_max.año}-{p_max.mes:02d}" for r in manifiesto.reportes):
+                try:
+                    res.cambios_proyectos = actualizar_tabla(libro, minenergia.proyectos(pdf_max), p_max)
+                except Exception as e:  # noqa: BLE001
+                    res.fallos["Main Future Projects"] = str(e)
         _completar_z(raiz, libro, valores, manifiesto, res)
 
         if res.escritas or (res.cambios_proyectos and (res.cambios_proyectos.altas or res.cambios_proyectos.bajas or res.cambios_proyectos.cambios_etapa)):
@@ -150,11 +167,21 @@ def ejecutar(raiz: Path, publicar: bool, *, hoy: date | None = None, abrir=None,
     return res
 
 
+def _leer_aceptadas(raiz: Path) -> list[dict]:
+    """estado/aceptadas.json: [{"coincide": "<texto de la clave del reporte>", "motivo": "..."}]. Diferencias que Nicolás ya revisó."""
+    ruta = raiz / "estado" / "aceptadas.json"
+    return json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else []
+
+
+def _aceptada(aceptadas: list[dict], clave: str) -> str | None:
+    return next((a["motivo"] for a in aceptadas if a["coincide"] in clave), None)
+
+
 class _Fallo(Exception):
     pass
 
 
-def _procesar(h: Hallazgo, i: int, tmp: Path, raiz: Path, libro: LibroXml, valores, rangos, manifiesto: Manifiesto, res: Resultado, descargar_fn) -> None:
+def _procesar(h: Hallazgo, i: int, tmp: Path, raiz: Path, libro: LibroXml, valores, rangos, manifiesto: Manifiesto, res: Resultado, descargar_fn, cola_min: list) -> None:
     if h.ruta is not None:
         pdf = h.ruta
     else:
@@ -167,6 +194,9 @@ def _procesar(h: Hallazgo, i: int, tmp: Path, raiz: Path, libro: LibroXml, valor
     p: Periodo = l.periodo
     if h.periodo is not None and h.periodo != p:
         raise ExtraccionError(f"el contenido dice {p.año}-{p.mes:02d} y se esperaba {h.periodo.año}-{h.periodo.mes:02d}")
+    if p.año < 2026:  # la hoja BESS y Energy Matrix empiezan en enero de 2026
+        res.omitidos.append(f"{h.fuente} {p.año}-{p.mes:02d}: anterior a 2026, el Excel no tiene fila para ese mes")
+        return
     if not manifiesto.es_nuevo(h.fuente, p, sha):
         return
     if manifiesto.tiene_periodo(h.fuente, p):
@@ -193,7 +223,8 @@ def _procesar(h: Hallazgo, i: int, tmp: Path, raiz: Path, libro: LibroXml, valor
     else:  # Ministerio_Energia
         estado_dir = raiz / "estado"
         json_lamina = estado_dir / "laminas" / f"{p.año}{p.mes:02d}.json"
-        if not json_lamina.exists():
+        z_vacio = valores["BESS"][f"Z{fila_bess(p)}"].value in (None, "")
+        if not json_lamina.exists() and z_vacio:  # si Z ya tiene dato no hay nada que leer de la lámina
             png = estado_dir / "laminas_png" / f"{p.año}{p.mes:02d}.png"
             png.parent.mkdir(parents=True, exist_ok=True)
             minenergia.renderizar_lamina(pdf, png)
@@ -219,8 +250,8 @@ def _procesar(h: Hallazgo, i: int, tmp: Path, raiz: Path, libro: LibroXml, valor
         res.escritas.append((h.fuente, p, e))
     if not libres and not (h.fuente == "Coordinador" and estado_col == "libre"):
         res.reflejados.append(f"{h.fuente} {p.año}-{p.mes:02d}")
-    if h.fuente == "Ministerio_Energia" and not any(r["fuente"] == h.fuente and r["periodo"] > f"{p.año}-{p.mes:02d}" for r in manifiesto.reportes):
-        res.cambios_proyectos = actualizar_tabla(libro, minenergia.proyectos(pdf), p)
+    if h.fuente == "Ministerio_Energia":
+        cola_min.append((p, pdf))
     manifiesto.registrar(h.fuente, p, h.url, sha, {e.ref: _nuevo_valor(e) for e in esc} | extra, origen=h.origen)
 
 
@@ -247,7 +278,7 @@ def _resumen(res: Resultado, publicar: bool, hoy: date, raiz: Path) -> str:
     modo = "publicación activa" if publicar else "solo avisar (no se cambia nada en el repo)"
     t = [f"## Corrida semanal {hoy.isoformat()} — {modo}", ""]
     pend = lam.pendientes(estado=raiz / "estado")
-    if not (res.escritas or res.fallos or res.avisos or res.cambios_proyectos or pend):
+    if not (res.escritas or res.fallos or res.avisos or res.omitidos or res.cambios_proyectos or pend):
         t.append("Sin novedades." + (f" Ya reflejados: {', '.join(res.reflejados)}." if res.reflejados else ""))
         return "\n".join(t)
     if res.escritas:
@@ -262,6 +293,9 @@ def _resumen(res: Resultado, publicar: bool, hoy: date, raiz: Path) -> str:
         t.append(f"\n### Main Future Projects\n- altas: {c.altas or 'ninguna'} · bajas: {c.bajas or 'ninguna'} · cambios de etapa: {[(n, a, b) for n, a, b in c.cambios_etapa] or 'ninguno'}")
         if c.sin_aparecer:
             t.append(f"- aviso: no aparecen en el reporte y se conservan: {c.sin_aparecer}")
+    if res.omitidos:
+        t.append("\n### Omitidos (sin celda donde escribir o ya cargados)")
+        t.extend(f"- {o}" for o in res.omitidos)
     if res.avisos:
         t.append("\n### Avisos")
         t.extend(f"- {a}" for a in res.avisos)

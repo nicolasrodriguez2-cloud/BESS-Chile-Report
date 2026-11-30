@@ -17,6 +17,8 @@ TOLERANCIA_MW = 2  # los componentes del PDF están redondeados por separado
 
 _PAR_MW_MWH = re.compile(r"([\d\.]+)\s*MW\s*\(\s*([\d\.]+)\s*M?Wh\s*\)")  # el PDF de abril trae "Wh"
 _FILA = re.compile(r"(BESS[^\d]*?|Total)\s{2,}(\d[\d\.]*)\s+(\d[\d\.]*)\s+(\d[\d\.]*)(?!\d)")
+_HUERFANA = re.compile(r"^\s{10,}(\d[\d\.]*)\s{2,}(\d[\d\.]*)\s{2,}(\d[\d\.]*)(?=\s{2,}|\s*$)")  # cifras de una fila cuya etiqueta quedó en la línea siguiente
+_ETIQUETA = re.compile(r"^\s*(BESS[^\d]*?)\s*$")
 _RESUMEN = re.compile(r"RESUMEN CIFRAS DEL MES DE\s+.*")
 
 
@@ -48,9 +50,16 @@ def extraer(pdf: Path) -> LecturaGeneradoras:
     inicio = next(i for i, l in enumerate(lineas) if "BESS (+ FV)" in l)
     filas: dict[str, tuple[int, int, int]] = {}
     total: tuple[int, int, int] | None = None
+    huerfana: tuple[int, int, int] | None = None
     for l in lineas[inicio:inicio + 14]:
         m = _FILA.search(l)
         if not m:
+            h, e = _HUERFANA.search(l), _ETIQUETA.match(l)
+            if h:  # el PDF de agosto imprime las cifras de "BESS (+ Eólico)" una línea antes que su etiqueta
+                huerfana = (entero(h.group(1)), entero(h.group(2)), entero(h.group(3)))
+            elif e and huerfana:
+                filas[re.sub(r"\s+", " ", e.group(1)).strip()] = huerfana
+                huerfana = None
             continue
         valores = (entero(m.group(2)), entero(m.group(3)), entero(m.group(4)))
         if m.group(1).strip() == "Total":

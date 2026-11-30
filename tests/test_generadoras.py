@@ -49,3 +49,12 @@ def test_falla_si_las_filas_no_suman(monkeypatch):
 def test_falla_sin_tabla():
     with pytest.raises(ExtraccionError):
         extraer(RAIZ / "ACERA" / "202610_ACERA.pdf")
+
+
+def test_agosto_fila_con_cifras_en_la_linea_anterior():
+    """En agosto las cifras de 'BESS (+ Eólico)' salen una línea antes que su etiqueta."""
+    l = extraer(G / "Boletinpdf_agosto.pdf")
+    assert l.filas["BESS (+ Eólico)"] == (71, 0, 36)
+    assert l.periodo == Periodo(2026, 8)
+    assert (l.operacion, l.pruebas, l.construccion) == ((3510, 16002), (2113, 9176), (5134, 22004))
+    assert sum(f[0] for f in l.filas.values()) == 3510
