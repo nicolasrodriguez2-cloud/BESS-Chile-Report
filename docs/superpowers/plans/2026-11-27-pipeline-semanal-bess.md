@@ -146,11 +146,11 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - Consumes: `Periodo`, `ExtraccionError`, `de_corte_min`.
 - Produces: `extraer(pdf: Path) -> LecturaMin(periodo, operativos_mw:int, pruebas_mw:int, pruebas_mw_texto:int|None, construccion_mw:int, construccion_mw_texto:int|None)`; `renderizar_lamina(pdf: Path, destino: Path) -> int` (devuelve el número de página y escribe el PNG); `proyectos(pdf: Path) -> list[Proyecto(nombre:str, titular:str, etapa:str, mw:int, mwh:int, fecha_estimada:str|None)]` con `etapa` en `{"operacion","pruebas","construccion"}` (`fecha_estimada` p. ej. `"mar-27"`, solo en construcción).
 
-- [ ] **Step 1:** Escribir `test_minenergia.py`: ago-26 `(operativos, pruebas, construccion) == (3123, 2686, 4368)` con `pruebas_mw_texto == 2688`; sep-26 `(3123, 3459, 3702)`; oct-26 `(3880, 2917, 3607)` y `periodo == Periodo(2026,10)`; `renderizar_lamina` devuelve 6 para ago/sep/oct y el PNG existe; `proyectos(oct)` incluye Elena Fase I (Grenergy, 430 MW, 3010 MWh) en `"operacion"` y `proyectos(sep)` lo incluye en `"pruebas"`; `proyectos(oct)` trae "Sandstone BESS IV (Ex-Patache BESS)" en construcción con 300 MW, 1500 MWh; `test_falla_sin_resumen`.
-- [ ] **Step 2:** Ejecutar. Esperado: FAIL.
-- [ ] **Step 3:** Implementar: párrafo "…con X MW ya operativos… Y MW en proceso de pruebas y Z MW en construcción"; totales de las tablas de sistemas (la tabla manda sobre el texto); página de la lámina por el título "Estado de avance sistemas de almacenamiento", renderizada con `pdftoppm -r 110`; `proyectos` desde las tablas "Sistemas de almacenamiento en {operación|pruebas|construcción}".
-- [ ] **Step 4:** Ejecutar. Esperado: PASS.
-- [ ] **Step 5:** Commit `extractor Min. Energía`.
+- [x] **Step 1:** Escribir `test_minenergia.py`: ago-26 `(operativos, pruebas, construccion) == (3123, 2686, 4368)` con `pruebas_mw_texto == 2688`; sep-26 `(3123, 3459, 3702)`; oct-26 `(3880, 2917, 3607)` y `periodo == Periodo(2026,10)`; `renderizar_lamina` devuelve 6 para ago/sep/oct y el PNG existe; `proyectos(oct)` incluye Elena Fase I (Grenergy, 430 MW, 3010 MWh) en `"operacion"` y `proyectos(sep)` lo incluye en `"pruebas"`; `proyectos(oct)` trae "Sandstone BESS IV (Ex-Patache BESS)" en construcción con 300 MW, 1500 MWh; `test_falla_sin_resumen`.
+- [x] **Step 2:** Ejecutar. Esperado: FAIL.
+- [x] **Step 3:** Implementar: párrafo "…con X MW ya operativos… Y MW en proceso de pruebas y Z MW en construcción"; totales de las tablas de sistemas (la tabla manda sobre el texto); página de la lámina por el título "Estado de avance sistemas de almacenamiento", renderizada con `pdftoppm -r 110`; `proyectos` desde las tablas "Sistemas de almacenamiento en {operación|pruebas|construcción}".
+- [x] **Step 4:** Ejecutar. Esperado: PASS.
+- [x] **Step 5:** Commit `extractor Min. Energía`.
 
 ### Task 7: Lámina: pendientes y lectura por Claude
 
@@ -159,7 +159,7 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 
 **Interfaces:**
 - Consumes: `LecturaMin`, `ExtraccionError`.
-- Produces: `registrar_pendiente(periodo: Periodo, png: Path, lectura: LecturaMin) -> None` (anota en `estado/pendientes.json`); `resolver(periodo: Periodo, declarado: int, total: int) -> dict` (valida y escribe `estado/laminas/AAAAMM.json` con `{"construccion","declarado","total","marca"}`; `marca` es `"posible dato desactualizado"` si el declarado es igual al del mes anterior); `pendientes() -> list[Periodo]`.
+- Produces: `registrar_pendiente(periodo: Periodo, png: Path, lectura: LecturaMin, *, estado: Path = ESTADO) -> None` (anota en `estado/pendientes.json`); `resolver(periodo: Periodo, declarado: int, total: int, *, estado: Path = ESTADO) -> dict` (valida y escribe `estado/laminas/AAAAMM.json` con `{"construccion","declarado","total","marca"}`; `marca` es `"posible dato desactualizado"` si el declarado es igual al del mes anterior); `pendientes(*, estado: Path = ESTADO) -> list[Periodo]`; `ESTADO = <raíz del repo>/estado`. La suma se valida con los valores del **texto** del informe (`operativos_mw`, `pruebas_mw_texto`, `construccion_mw_texto`), porque la lámina usa esos.
 
 - [ ] **Step 1:** Escribir `test_lamina.py` en un directorio temporal: oct-26 (`operativos 3880`, `pruebas 2917`, `construccion 3607`): `resolver(Periodo(2026,10), 819, 11222)["declarado"] == 819` (suma 11 223 vs 11 222, dentro de ±2); `resolver(Periodo(2026,10), 819, 11300)` lanza `ExtraccionError`; ago-26 con declarado 705 igual al de julio devuelve `marca == "posible dato desactualizado"`; tras resolver, `pendientes()` ya no lista el período.
 - [ ] **Step 2:** Ejecutar. Esperado: FAIL.
