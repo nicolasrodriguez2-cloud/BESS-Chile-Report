@@ -1,37 +1,25 @@
-# Una entrada por fuente. "nombre" se usa con: --fuente <nombre>
+# Fuentes del pipeline semanal (pipeline/). Una entrada por fuente.
 #
-# metodo_primario:
-#   firecrawl = la Routine lee la fuente en vivo con Firecrawl (proxy basic).
-#   manual    = la Routine NO descarga. Lee el archivo que Nicolás sube a la carpeta.
-# fallback_scrapling:
-#   true  = si Firecrawl falla por causa técnica, se permite Scrapling (solo HTTP).
-#   false = no usar Scrapling en esta fuente.
-# Un bloqueo de política (robots.txt, 403 de dominio, captcha) nunca activa el fallback.
-# Antes de cada corrida: leer robots.txt. Si reaparece un Disallow, tratar la fuente como manual.
+# metodo:
+#   publico = el pipeline descarga el PDF con una petición HTTP normal, tras leer robots.txt.
+#   manual  = el pipeline NO descarga: lee el PDF que Nicolás sube a la carpeta.
+# Un bloqueo (robots.txt, 401, 403, 429, captcha) detiene esa fuente y se avisa; no hay reintentos ni rodeos.
+# Energía Abierta quedó fuera del alcance. energia.gob.cl nunca se consulta (siempre 403).
 
 - nombre: ACERA
   carpeta: ACERA
   url: https://www.acera.cl/centro-de-informacion/
-  metodo_primario: firecrawl
+  metodo: publico
   robots_url: https://www.acera.cl/robots.txt   # cdn.acera.cl no tiene robots.txt
-  fallback_scrapling: true
-- nombre: Energia_Abierta
-  carpeta: E ABIERTA
-  url: https://energiaabierta.cl/reportes/
-  metodo_primario: firecrawl
-  fallback_scrapling: true
 - nombre: Generadoras
   carpeta: GENERADORAS
   url: https://generadoras.cl/category/boletines-mensuales/
-  metodo_primario: firecrawl
-  fallback_scrapling: true     # probado 2026-11-27: robots.txt abierto, sin captcha
+  metodo: publico
 - nombre: Coordinador
   carpeta: COORDINADOR
-  url: https://www.coordinador.cl/reportes/documentos/informe-mensual-coordinador-electrico-nacional/  # confirmar que cuelga de www.coordinador.cl
-  metodo_primario: firecrawl
-  fallback_scrapling: true     # probado 2026-11-27: robots.txt ya no bloquea a ClaudeBot
+  url: https://www.coordinador.cl/reportes/documentos/informe-mensual-coordinador-electrico-nacional/
+  metodo: publico
 - nombre: Ministerio_Energia
   carpeta: MIN ENERGIA
-  url: https://energia.gob.cl/documentos
-  metodo_primario: firecrawl
-  fallback_scrapling: true    
+  url: https://energia.gob.cl/documentos   # solo referencia: no se consulta; Nicolás sube los PDFs a la carpeta
+  metodo: manual

@@ -1,50 +1,34 @@
-BESS-Chile-Report
+# BESS-Chile-Report
 
-Repo fuente de verdad para el agente Capacidad BESS Chile: capacidad instalada (MW/MWh) de BESS y matriz eléctrica chilena, actualizada mensualmente a partir de 5 fuentes públicas.
+Registro de la capacidad de almacenamiento (BESS) y la matriz eléctrica de Chile. El archivo `Información_reportes_Mensuales.xlsx` se mantiene solo: un pipeline en Python (`pipeline/`) corre cada semana en GitHub Actions.
 
-Este repo es parte del sistema de agentes de PM BESS LATAM (ver Project "Diseño de Agentes" para la arquitectura general y el Registro de Agentes completo).
+## Qué hay acá
 
-Qué hay acá
-Archivo/carpeta	Qué es
-Información_reportes_Mensuales.xlsx	Archivo oficial, único activo (sin fecha en el nombre). Dos hojas: BESS (capacidad en operación/pruebas/construcción, MW y MWh, más la serie de evolución acumulada) y Energy Matrix (capacidad por tecnología, tabla mensual + resumen con gráfico de torta). Contiene los 2 gráficos nativos de Excel que usa el reporte PPT.
-/ACERA/, /E ABIERTA/	PDFs mensuales de las 2 fuentes que sí se scrapean solas — la Routine los archiva acá cada corrida como respaldo/auditoría de qué documento sustenta cada cifra. No son el insumo que la Routine lee (siempre fetchea en vivo), son el registro.
-/COORDINADOR/, /MIN ENERGIA/	PDFs mensuales subidos a mano por Nicolás — estas 2 fuentes bloquean el acceso automatizado (una por robots.txt declarado contra ClaudeBot, la otra por WAF de dominio completo — ver CLAUDE.md). La Routine lee de acá, nunca las descarga sola.
-/GENERADORAS/	PDFs mensuales subidos a mano — confirmado (2026-09-24) que el dominio está cubierto por un captcha de Sucuri, así que esta fuente queda como manual definitivo, igual que Coordinador/Min. Energía (ver CLAUDE.md).
-CLAUDE.md	Instrucciones que lee la Claude Code Routine en cada corrida mensual: qué fuentes scrapear, cómo mapear cada dato a su celda exacta, y qué reglas no negociables seguir. Es la referencia autoritativa — este README es solo el mapa de orientación rápida.
-/historial/	Copias fechadas (AAAAMMDD_Información_reportes_Mensuales.xlsx) de cada corrida, para trazabilidad. No se edita a mano.
+| Archivo / carpeta | Qué es |
+|---|---|
+| `Información_reportes_Mensuales.xlsx` | El registro. Hoja **BESS** (datos por reporte y mes), **Energy Matrix** (matriz por tecnología según el Coordinador, con su gráfico de torta) y **Market Share Estimate** (solo la tabla "Main Future Projects": proyectos aún no en operación y de 1.000 MWh o más). |
+| `ACERA/`, `GENERADORAS/`, `COORDINADOR/`, `MIN ENERGIA/` | PDFs que respaldan cada cifra. Los tres primeros los descarga el pipeline desde los sitios públicos; los de `MIN ENERGIA/` los sube Nicolás a mano (energia.gob.cl bloquea siempre). |
+| `pipeline/` | El código: un extractor por fuente, validaciones, escritura del Excel a nivel XML (guardar con `openpyxl` borraría los gráficos), publicación y alertas. |
+| `estado/` | Estado del pipeline: lecturas de láminas de Min. Energía, láminas pendientes y `aceptadas.json` (diferencias ya revisadas que no deben alertar). |
+| `tests/` | Pruebas con los PDFs del repo y el Excel. `tests/discrepancias.md` anota dónde un PDF y el Excel no coinciden. |
+| `fuentes.yml` | Las fuentes y su método (público o manual). |
+| `docs/superpowers/` | Diseño y plan del pipeline. |
+| `CLAUDE.md` | Reglas para Claude Code cuando algo falla. |
 
-⚠️ Dos carpetas tienen espacio en el nombre (E ABIERTA, MIN ENERGIA) — tenerlo en cuenta si algún script arma el path a mano. Cada carpeta tiene además un archivo suelto sin extensión (Acera, Coord, Gen, Min, E ABIERTA) de origen no confirmado — pendiente de revisión.
+## Cómo funciona
 
-Qué NO hay acá
+Cada lunes (también a mano desde Actions → *semanal* → Run workflow):
 
-El reporte PowerPoint ("BYD Chile Market Report") nunca se sube a este repo — es confidencial. Se arma en una sesión de Chat aparte, manual, usando este xlsx ya mergeado como fuente de datos. Ver Project "Capacidad BESS Chile" (Chat) para esas instrucciones.
+1. Busca reportes nuevos de ACERA, Generadoras y Coordinador, y PDFs nuevos en `MIN ENERGIA/`.
+2. Extrae las cifras, saca el período del contenido del documento (nunca del nombre del archivo) y las valida: suma de categorías, horas de almacenamiento entre 2 y 8, variación contra el histórico.
+3. Escribe solo celdas vacías. Si la celda ya tiene el mismo valor, el reporte queda "reflejado"; si tiene otro, avisa y no toca nada de ese reporte.
+4. Verifica que el Excel resultante conserve sus gráficos y recalcula con LibreOffice.
 
-Cómo funciona la actualización mensual
-Claude Code Routine (mensual, sin supervisión)
-  → ACERA y E. Abierta: fetch directo por URL + archiva copia en su carpeta
-  → Coordinador, Min. Energía (y Generadoras mientras esté pendiente):
-    lee el PDF del mes desde su carpeta — nunca intenta bajarlo sola
-  → verifica el período real de cada informe (no confía en el nombre del mes)
-  → actualiza Información_reportes_Mensuales.xlsx directo en su rama
-  → abre PR con: archivo editado + changelog + copia en /historial/
-  → NUNCA mergea su propio PR
+**Modo solo avisar** (por defecto): no cambia nada en el repo; deja un Issue `resumen-semanal` con lo que escribiría y el Excel propuesto como artefacto de la corrida.
+**Modo publicar**: con la variable del repo `PUBLICAR=true` (Settings → Secrets and variables → Actions → Variables) hace commit directo a `main` y, si algo falla, abre un Issue `alerta-pipeline`.
 
-Vos
-  → cada mes, subís a /COORDINADOR/ y /MIN ENERGIA/ el PDF nuevo
-    (navegando el sitio como cualquier persona)
-  → revisás el PR (acá o en el Chat del Project)
-  → mergeás si está bien
+## Lo que sigue siendo manual
 
-Detalle completo de qué celda alimenta cada fuente, el mapeo exacto de las 6 tablas de la hoja BESS, y las reglas no negociables (nunca inventar un período, nunca rellenar un hueco con estimación propia, nunca evadir un bloqueo declarado o técnico) están en CLAUDE.md.
-
-Cómo conectar este repo desde Chat (claude.ai)
-
-No lo agregues como "Project Knowledge" completo — el repo pesa por los PDFs acumulados y esa sincronización falla o se vuelve lenta. En su lugar: subí solo CLAUDE.md como Project Knowledge (es texto, liviano), y activá el conector de GitHub a nivel de cuenta (Settings → Connectors) para este Project — así se trae un archivo puntual cuando se necesita, sin cargar el repo entero.
-
-Antes de activar el Schedule
-
-Este repo se probó primero con corridas manuales acotadas (meses ya transcurridos, sin mergear) antes de programar la Routine mensual automática. Si vas a reactivar o clonar este patrón para otro país o dominio, seguí el mismo orden: piloto manual acotado → piloto manual completo → recién ahí Schedule.
-
-Estado
-
-Ver Registro de Agentes en el Project "Diseño de Agentes" para el estado actual (piloto / validado / en producción) y última fecha de corrida.
+- Subir a `MIN ENERGIA/` el PDF mensual del Ministerio.
+- La lámina de Min. Energía ("declarado en construcción" solo existe como imagen): Claude lee dos números siguiendo `pipeline/tarea_lamina.md`.
+- El PowerPoint (confidencial, nunca se sube al repo).

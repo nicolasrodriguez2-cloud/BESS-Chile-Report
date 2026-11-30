@@ -1,0 +1,64 @@
+name: semanal
+
+# Corrida semanal del pipeline (pipeline/semanal.py): detecta reportes nuevos, extrae, valida y propone/escribe el Excel.
+# Sin la variable del repo PUBLICAR=true solo avisa (un Issue "resumen-semanal"); con PUBLICAR=true hace commit directo a main
+# y, ante fallos, abre o actualiza un Issue "alerta-pipeline".
+
+on:
+  schedule:
+    - cron: "0 13 * * 1"   # lunes 13:00 UTC
+  workflow_dispatch:
+  push:
+    branches: [claude/test-scraplingserver-sources-fc59du]
+    paths: [".github/workflows/semanal.yml"]   # validar el workflow al cambiarlo
+
+concurrency:
+  group: semanal
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  corrida:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Dependencias del sistema (poppler y LibreOffice para verificar)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils libreoffice-calc
+      - run: pip install -r requirements-dev.txt
+      - name: Pruebas
+        run: python -m pytest -q
+      - name: Configurar git
+        run: |
+          git config user.name "pipeline-bess"
+          git config user.email "pipeline-bess@users.noreply.github.com"
+      - name: Corrida semanal
+        env:
+          PUBLICAR: ${{ vars.PUBLICAR }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: python -m pipeline.semanal
+      - name: Resumen en la página de la corrida
+        if: always()
+        run: |
+          if [ -f resumen.md ]; then cat resumen.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultado-semanal
+          path: |
+            resumen.md
+            estado/excel_propuesto.xlsx
+          if-no-files-found: ignore
