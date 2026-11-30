@@ -189,14 +189,14 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - Referencia: `docs/superpowers/plans/prototipos/build_xlsx.py` (probado en la corrida de noviembre)
 
 **Interfaces:**
-- Produces: `LibroXml.abrir(ruta: Path) -> LibroXml`; `.set_num(hoja: str, ref: str, valor: float) -> None`; `.set_formula(hoja: str, ref: str, formula: str, cache: float) -> None`; `.reemplazar_filas(hoja: str, desde: int, hasta: int, filas: list[list[str|float]]) -> None` (para Main Future Projects: reescribe el bloque y corre hacia arriba o abajo las filas que quedan debajo, renumerando filas y celdas; la hoja usa texto en línea y no tiene fórmulas ni celdas combinadas); `.guardar(destino: Path) -> None`; `.verificar(original: Path, destino: Path) -> list[str]` (lista de problemas; vacía si todo bien). `set_*` lanza `CeldaOcupada` si la celda ya tiene valor.
+- Produces: `LibroXml.abrir(ruta: Path) -> LibroXml`; `.set_num(hoja: str, ref: str, valor: float) -> None`; `.set_formula(hoja: str, ref: str, formula: str, cache: float) -> None`; `.reemplazar_filas(hoja: str, desde: int, hasta: int, filas: list[list[str|float]]) -> None` (para Main Future Projects: reescribe el bloque y corre hacia arriba o abajo las filas que quedan debajo, renumerando filas y celdas; la hoja usa texto en línea y no tiene fórmulas ni celdas combinadas); `.guardar(destino: Path) -> None`; `.verificar(original: Path, destino: Path) -> list[str]` (lista de problemas; vacía si todo bien). `set_*` lanza `CeldaOcupada` si la celda ya tiene valor. También: `.set_texto(hoja, ref, texto, estilo=None)`, `.actualizar_formula(hoja, ref, formula, cache)` y `.actualizar_cache(hoja, ref, cache)` (celdas derivadas), `.set_cache_grafico(parte, ref, valores)`, `.reemplazar_en_parte(parte, viejo, nuevo)`, `.mover_grafico_derecha(parte, min_col)`, `.leer_parte(parte) -> str`, `.formula(hoja, ref) -> str|None`; función `comparar_con_libreoffice(ruta) -> list[str]`.
 
-- [ ] **Step 1:** Escribir `test_excel_xml.py` sobre una copia del Excel versionado: escribir `BESS!E12 = 3125` → `openpyxl` lo lee; escribir otra vez en `E12` lanza `CeldaOcupada`; tras escribir solo en `BESS`, `xl/charts/chart2.xml` y `xl/drawings/drawing2.xml` son idénticos byte a byte y los miembros del zip tienen el mismo orden; `verificar` devuelve `[]`; `reemplazar_filas("Market Share Estimate", 93, 101, <7 filas>)` deja las notas de abajo (antes en la fila 103) 2 filas más arriba y el resto de la hoja intacto;
+- [x] **Step 1:** Escribir `test_excel_xml.py` sobre una copia del Excel versionado: escribir `BESS!E12 = 3125` → `openpyxl` lo lee; escribir otra vez en `E12` lanza `CeldaOcupada`; tras escribir solo en `BESS`, `xl/charts/chart2.xml` y `xl/drawings/drawing2.xml` son idénticos byte a byte y los miembros del zip tienen el mismo orden; `verificar` devuelve `[]`; `reemplazar_filas("Market Share Estimate", 93, 101, <7 filas>)` deja las notas de abajo (antes en la fila 103) 2 filas más arriba y el resto de la hoja intacto;
   marcada `@pytest.mark.slow`: recalcular una copia con LibreOffice y comparar fórmulas contra los valores guardados.
-- [ ] **Step 2:** Ejecutar `pytest tests/test_excel_xml.py -v`. Esperado: FAIL.
-- [ ] **Step 3:** Portar la lógica del prototipo (`lxml` sobre `sheetN.xml`, celdas en orden de columna, `fullCalcOnLoad` ya presente) y agregar la protección contra celdas ocupadas.
-- [ ] **Step 4:** Ejecutar (incluida `slow`). Esperado: PASS.
-- [ ] **Step 5:** Commit `escritor XML del Excel`.
+- [x] **Step 2:** Ejecutar `pytest tests/test_excel_xml.py -v`. Esperado: FAIL.
+- [x] **Step 3:** Portar la lógica del prototipo (`lxml` sobre `sheetN.xml`, celdas en orden de columna, `fullCalcOnLoad` ya presente) y agregar la protección contra celdas ocupadas.
+- [x] **Step 4:** Ejecutar (incluida `slow`). Esperado: PASS.
+- [x] **Step 5:** Commit `escritor XML del Excel`.
 
 ### Task 10: Mapeo de lecturas a celdas
 
@@ -205,13 +205,13 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 
 **Interfaces:**
 - Consumes: `Lectura*`, `Escritura`, `FueraDeRango`.
-- Produces: `escrituras_acera(l: LecturaAcera) -> list[Escritura]`, `escrituras_generadoras(l)`, `escrituras_min(l: LecturaMin, lamina: dict|None)`, `escrituras_coordinador(l: LecturaCoordinador)`. Fila de la hoja BESS = `3 + mes` (solo 2026). Columna de Energy Matrix = letra de `mes + 1` (enero = B, septiembre = J).
+- Produces: `escrituras_acera(l: LecturaAcera) -> list[Escritura]`, `escrituras_generadoras(l)`, `escrituras_min(l: LecturaMin, lamina: dict|None)`, `escrituras_coordinador(l: LecturaCoordinador)` (solo la columna O), `aplicar(libro, escrituras)` y `aplicar_energy_matrix(libro, l: LecturaCoordinador)` (columna del mes, resumen, caché y posición/título de `chart2`; si el mes es anterior al del resumen vigente, el resumen no retrocede). Fila de la hoja BESS = `3 + mes` (solo 2026). Columna de Energy Matrix = letra de `mes + 1` (enero = B, septiembre = J).
 
-- [ ] **Step 1:** Escribir `test_mapeo.py`: ACERA sep → `("BESS","E12",3125)`, `J12 13555`, `P12 3017`, `T12 13735`, `AA12 5130`, `AE12 22123`; Generadoras sep → `C12`, `I12`, `M12`, `S12`, `Y12`, `AD12`; Min oct con lámina `{declarado: 819}` → `D13 3880`, `N13 2917`, `Z13` con fórmula `+(3607+819)` y cache 4426; Min sin lámina → no escribe `Z`; Coordinador sep → `O12` fórmula `+(128+670)` cache 798, `Energy Matrix!J3..J12`, `J13` fórmula `+SUM(J3:J12)`, y `C17:C24`/`C25` apuntando a `J` (p. ej. `C25 == "+J13"`); `test_2027_fuera_de_rango`: cualquier lectura de enero de 2027 lanza `FueraDeRango`. El mapeo **no** escribe columnas H ni X.
-- [ ] **Step 2:** Ejecutar. Esperado: FAIL.
-- [ ] **Step 3:** Implementar los cuatro mapeos.
-- [ ] **Step 4:** Ejecutar. Esperado: PASS.
-- [ ] **Step 5:** Commit `mapeo de lecturas a celdas`.
+- [x] **Step 1:** Escribir `test_mapeo.py`: ACERA sep → `("BESS","E12",3125)`, `J12 13555`, `P12 3017`, `T12 13735`, `AA12 5130`, `AE12 22123`; Generadoras sep → `C12`, `I12`, `M12`, `S12`, `Y12`, `AD12`; Min oct con lámina `{declarado: 819}` → `D13 3880`, `N13 2917`, `Z13` con fórmula `+(3607+819)` y cache 4426; Min sin lámina → no escribe `Z`; Coordinador sep → `O12` fórmula `+(128+670)` cache 798, `Energy Matrix!J3..J12`, `J13` fórmula `+SUM(J3:J12)`, y `C17:C24`/`C25` apuntando a `J` (p. ej. `C25 == "+J13"`); `test_2027_fuera_de_rango`: cualquier lectura de enero de 2027 lanza `FueraDeRango`. El mapeo **no** escribe columnas H ni X.
+- [x] **Step 2:** Ejecutar. Esperado: FAIL.
+- [x] **Step 3:** Implementar los cuatro mapeos.
+- [x] **Step 4:** Ejecutar. Esperado: PASS.
+- [x] **Step 5:** Commit `mapeo de lecturas a celdas`.
 
 ### Task 10b: Main Future Projects en el Excel
 

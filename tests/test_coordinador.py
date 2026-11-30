@@ -39,6 +39,7 @@ def test_septiembre_formato_nuevo():
     assert l.categorias["Solar Thermal"] == 114.40
     assert l.total_reportado == 41314.9
     assert l.pruebas_bess_mw == 798  # Eólico + BESS 128 + Solar + BESS 670
+    assert l.pruebas_bess_formula == "128+670"
     for k, nombre_cat in enumerate(CATEGORIAS):
         assert l.categorias[nombre_cat] == pytest.approx(excel_val("Energy Matrix", f"J{3 + k}"), abs=1e-6)
 
@@ -53,3 +54,8 @@ def test_falla_si_falta_una_categoria(monkeypatch):
     monkeypatch.setattr(coordinador, "texto", lambda pdf: real.replace("Geotérmica", "Xxxxxxxxxx"))
     with pytest.raises(ExtraccionError):
         extraer(C / "202609_Coordinador_InformeMensual.pdf")
+
+
+def test_formula_historica_en_formato_antiguo():
+    l = extraer(C / "CEN_Informe_Mensual_SEN_Ago26_v2.pdf")  # total 2.357,2 MW x 56,0 %
+    assert l.pruebas_bess_formula == "2357.2*0.56"

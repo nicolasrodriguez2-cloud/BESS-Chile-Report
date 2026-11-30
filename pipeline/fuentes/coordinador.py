@@ -37,6 +37,7 @@ class LecturaCoordinador:
     categorias: dict[str, float]  # MW
     total_reportado: float  # MW, tal como lo dice el texto del informe (puede traer errores de tipeo)
     pruebas_bess_mw: float  # MW de centrales híbridas con BESS en pruebas (no BESS puro)
+    pruebas_bess_formula: str  # cómo se obtuvo, sin '=': '128+670' (barras) o '2357.2*0.56' (torta)
 
 
 def _num(s: str) -> float:
@@ -53,7 +54,11 @@ def _region_capacidad(t: str) -> str:
     raise ExtraccionError("no está la sección '1.1. Capacidad Instalada' con 'alcanzó los … MW'")
 
 
-def _pruebas_bess(t: str) -> float:
+def _g(v: float) -> str:
+    return f"{v:g}"
+
+
+def _pruebas_bess(t: str) -> tuple[float, str]:
     fin = re.search(r"Figura 2:", t)
     previos = [m for m in re.finditer(r"3\.1\.1\.\s*Centrales en etapa de Puesta en Servicio", t, re.IGNORECASE)
                if fin and m.start() < fin.start()]
@@ -65,7 +70,8 @@ def _pruebas_bess(t: str) -> float:
     pct = re.search(r"\*BESS \[\d+\]\s*\n\s*([\d,]+)%", seccion)
     total = re.search(r"([\d\.]+,\d)\s*MW", seccion)
     if pct and total:
-        return round(_num(total.group(1)) * _num(pct.group(1)) / 100, 1)
+        tot, frac = _num(total.group(1)), _num(pct.group(1)) / 100
+        return round(tot * frac, 1), f"{_g(tot)}*{_g(frac)}"
 
     # formato nuevo: barras "<MW> [n]" sobre una fila de rótulos; cada valor va al rótulo más cercano
     lineas = seccion.splitlines()
@@ -76,12 +82,13 @@ def _pruebas_bess(t: str) -> float:
         raise ExtraccionError("la Figura 2 no tiene ni torta con '*BESS' ni barras con rótulos '+ BESS'")
     rotulos = [(m.start() + len(m.group(0)) / 2, m.group(0))
                for m in re.finditer(r"Eólico \+ BESS|Solar \+ BESS|Hidroeléctrico|Termoeléctrica|Eólico|Solar", fila_rotulos)]
-    total_bess = 0.0
+    sumandos: list[float] = []
     for x, mw in valores:
         _, rotulo = min(rotulos, key=lambda r: abs(r[0] - x))
         if "BESS" in rotulo:
-            total_bess += mw
-    return total_bess
+            sumandos.append(mw)
+    sumandos.sort()
+    return sum(sumandos), "+".join(_g(v) for v in sumandos)
 
 
 def extraer(pdf: Path) -> LecturaCoordinador:
@@ -101,4 +108,5 @@ def extraer(pdf: Path) -> LecturaCoordinador:
         if not m:
             raise ExtraccionError(f"{pdf.name}: no está la categoría {rotulo!r} en la tabla de capacidad")
         categorias[nombre] = _num(m.group(1))
-    return LecturaCoordinador(periodo, categorias, _num(total.group(1)), _pruebas_bess(t))
+    mw, formula = _pruebas_bess(t)
+    return LecturaCoordinador(periodo, categorias, _num(total.group(1)), mw, formula)
