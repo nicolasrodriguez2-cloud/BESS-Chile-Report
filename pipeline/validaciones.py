@@ -10,8 +10,8 @@ UMBRAL_ANOMALIA = 0.002  # 0,2 %: hasta aquí la suma de categorías cuadra con 
 UMBRAL_BLOQUEO = 0.01    # 1 %: sobre esto no se publica
 HORAS_MIN, HORAS_MAX = 2.0, 8.0
 TOLERANCIA_FILAS_MW = 2  # los componentes del PDF están redondeados por separado
-FACTOR_RANGO = 1.5       # el rango de variación es 1,5 x el mayor cambio mensual histórico
-RANGO_MINIMO = 0.25
+FACTOR_RANGO = 2.0       # el rango de variación es 2 x el mayor cambio mensual histórico
+RANGO_MINIMO = 1.0       # al menos 100 %: el almacenamiento crece a saltos (ACERA ya tuvo +99 % en un mes); la regla busca errores gruesos
 
 
 class Veredicto(Enum):

@@ -72,9 +72,9 @@ def descubrir(manifiesto: Manifiesto, raiz: Path, hoy: date,
               abrir: Callable[[str], str | None], existe: Callable[[str], bool]) -> list[Hallazgo]:
     """`abrir(url)` devuelve el HTML (o None si falla); `existe(url)` dice si el PDF responde. Ambos los inyecta el llamador."""
     h: list[Hallazgo] = []
-    for p in candidatos_acera(hoy):
-        if manifiesto.tiene_periodo("ACERA", p):
-            continue
+    for k, p in enumerate(candidatos_acera(hoy)):
+        if k > 0 and manifiesto.tiene_periodo("ACERA", p):
+            continue  # el mes más reciente se revisa siempre: su URL no cambia si ACERA republica el boletín
         for extra in (0, 1):  # si el mes de publicación da 404, se prueba el siguiente
             if existe(url_acera(p, extra)):
                 h.append(Hallazgo("ACERA", url_acera(p, extra), None, p))

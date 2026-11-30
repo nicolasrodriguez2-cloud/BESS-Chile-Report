@@ -178,7 +178,7 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 
 - [x] **Step 1:** Escribir `test_validaciones.py`: Coordinador sep `suma_categorias(41314.9, <categorías sep>) == OK`; agosto (suma 41192.77 vs 41196.1) `== OK`; un total desviado 0,5 % `== ANOMALIA`; desviado 1,5 % `== BLOQUEO`; `horas(3672, 17202) == OK`; `horas(100, 900) == BLOQUEO`; `suma_filas(3565, [2093,45,1356,71]) == OK`; `calibrar_rangos` sobre el Excel versionado devuelve un rango que contiene todos los cambios mensuales históricos.
 - [x] **Step 2:** Ejecutar. Esperado: FAIL.
-- [x] **Step 3:** Implementar con los umbrales de Global Constraints. `max_ratio` inicial = 1,5 × el mayor cambio relativo histórico de esa columna, guardado en `estado/rangos.json`.
+- [x] **Step 3:** Implementar con los umbrales de Global Constraints. `max_ratio` = 2 × el mayor cambio relativo histórico de esa columna, con piso de 100 % (un valor legítimo, M12 de Generadoras con +47,5 %, fue bloqueado por un rango de 1,5 × y piso de 25 %), guardado en `estado/rangos.json`.
 - [x] **Step 4:** Ejecutar. Esperado: PASS.
 - [x] **Step 5:** Commit `validaciones`. Subir a `main` (hito 8: extractores y validaciones).
 
@@ -251,11 +251,11 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - Consumes: todo lo anterior.
 - Produces: `ejecutar(raiz: Path, publicar: bool) -> Resultado(escritas: list[Escritura], fallos: dict[str,str], excel_propuesto: Path, resumen: str)`; punto de entrada `python -m pipeline.semanal`.
 
-- [ ] **Step 1:** Escribir `test_semanal.py` en un repo temporal con red simulada: (a) sin reportes nuevos → `escritas == []` y `resumen` dice "sin novedades"; (b) una fuente falla y las otras se escriben, con la falla en `fallos` y sin excepción; (c) una segunda corrida inmediata no escribe nada (idempotente); (d) mismo período con otro hash y celdas ya llenas → no se pisa, aparece en `fallos`; (e) con `publicar=False` no se crea ningún commit.
-- [ ] **Step 2:** Ejecutar. Esperado: FAIL.
-- [ ] **Step 3:** Implementar el flujo: descubrir → descargar → extraer → validar → mapear → escribir en una copia del Excel → `LibroXml.verificar` → actualizar manifiesto; cada fuente aislada con `try/except`. Con cada reporte nuevo de Min. Energía, sincroniza Main Future Projects directamente en el Excel (`proyectos.sincronizar` + `reemplazar_filas`), sin tocar el resto de la hoja, y registra la lámina como pendiente. Los proyectos `sin_aparecer` van al resumen como aviso, no como fallo.
-- [ ] **Step 4:** Ejecutar. Esperado: PASS.
-- [ ] **Step 5:** Commit `orquestador semanal`.
+- [x] **Step 1:** Escribir `test_semanal.py` en un repo temporal con red simulada: (a) sin reportes nuevos → `escritas == []` y `resumen` dice "sin novedades"; (b) una fuente falla y las otras se escriben, con la falla en `fallos` y sin excepción; (c) una segunda corrida inmediata no escribe nada (idempotente); (d) mismo período con otro hash y celdas ya llenas → no se pisa, aparece en `fallos`; (e) con `publicar=False` no se crea ningún commit.
+- [x] **Step 2:** Ejecutar. Esperado: FAIL.
+- [x] **Step 3:** Implementar el flujo: descubrir → descargar → extraer → validar → mapear → escribir en una copia del Excel → `LibroXml.verificar` → actualizar manifiesto; cada fuente aislada con `try/except`. Con cada reporte nuevo de Min. Energía, sincroniza Main Future Projects directamente en el Excel (`proyectos.sincronizar` + `reemplazar_filas`), sin tocar el resto de la hoja, y registra la lámina como pendiente. Los proyectos `sin_aparecer` van al resumen como aviso, no como fallo.
+- [x] **Step 4:** Ejecutar. Esperado: PASS.
+- [x] **Step 5:** Commit `orquestador semanal`.
 
 ### Task 13: Publicación y alertas
 
