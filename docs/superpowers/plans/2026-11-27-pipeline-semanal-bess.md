@@ -220,13 +220,13 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 
 **Interfaces:**
 - Consumes: `Proyecto`, `LibroXml.reemplazar_filas`.
-- Produces: `leer_tabla(libro: LibroXml) -> list[FilaProyecto]` (filas 93 en adelante de "Market Share Estimate": proyecto, titular, MW, MWh, etapa, movimiento); `sincronizar(actual: list[FilaProyecto], reporte: list[Proyecto], etiqueta: str) -> Cambios(altas, bajas, cambios_etapa, sin_aparecer, filas_nuevas)` (`etiqueta` p. ej. `"Min. Energia oct-26"`); constante `UMBRAL_MWH = 1000`.
+- Produces: `leer_tabla(libro: LibroXml) -> list[FilaProyecto]` (filas 93 en adelante de "Market Share Estimate": proyecto, titular, MW, MWh, etapa, movimiento); `sincronizar(actual: list[FilaProyecto], reporte: list[Proyecto], etiqueta: str) -> Cambios(altas, bajas, cambios_etapa, sin_aparecer, filas_nuevas)` (una fila ya marcada "En operacion…" también es baja); `actualizar_tabla(libro: LibroXml, reporte: list[Proyecto], periodo: Periodo) -> Cambios` (reescribe la tabla y la línea de fuente A91); `LibroXml.leer_filas(hoja, desde, hasta, columnas=8)` y `.actualizar_texto(hoja, ref, texto)` (`etiqueta` p. ej. `"Min. Energia oct-26"`); constante `UMBRAL_MWH = 1000`.
 
-- [ ] **Step 1:** Escribir `test_proyectos.py` con el Excel versionado y los reportes de septiembre y octubre: `sincronizar(<tabla actual>, proyectos(oct), "Min. Energia oct-26")` da `bajas == ["BESS Elena Fase I", "BESS - Gabriela Solar"]` (Gabriela ya estaba en operación desde agosto; sale en esta primera sincronización); `altas == []`; Pampas aparece en `cambios_etapa` de construcción a pruebas con "(sept-26)" fuera de la etapa; `filas_nuevas` tiene 7 proyectos, todos con `mwh >= 1000` y ninguno en operación; un proyecto de 960 MWh (Monte Águila) no entra; un proyecto de 1500 MWh nuevo en pruebas entra como alta con movimiento `"ALTA (Min. Energia oct-26)"`; `test_desaparece_sin_operacion`: un proyecto de la tabla que no aparece en ninguna tabla del reporte queda en `sin_aparecer` y se conserva su fila.
-- [ ] **Step 2:** Ejecutar `pytest tests/test_proyectos.py -v`. Esperado: FAIL.
-- [ ] **Step 3:** Implementar. Etapa en la fila: `"En pruebas"` o `"En construccion (mar-27)"`; movimiento: `"Se mantiene"`, `"ALTA (<etiqueta>)"` o `"Cambia de etapa: <a> -> <b> (<etiqueta>)"`. Comparar nombres sin acentos ni mayúsculas.
-- [ ] **Step 4:** Ejecutar. Esperado: PASS.
-- [ ] **Step 5:** Commit `Main Future Projects: sincronización con Min. Energía`.
+- [x] **Step 1:** Escribir `test_proyectos.py` con el Excel versionado y los reportes de septiembre y octubre: `sincronizar(<tabla actual>, proyectos(oct), "Min. Energia oct-26")` da `bajas == ["BESS Elena Fase I", "BESS - Gabriela Solar"]` (Gabriela ya estaba en operación desde agosto; sale en esta primera sincronización); `altas == []`; Pampas aparece en `cambios_etapa` de construcción a pruebas con "(sept-26)" fuera de la etapa; `filas_nuevas` tiene 7 proyectos, todos con `mwh >= 1000` y ninguno en operación; un proyecto de 960 MWh (Monte Águila) no entra; un proyecto de 1500 MWh nuevo en pruebas entra como alta con movimiento `"ALTA (Min. Energia oct-26)"`; `test_desaparece_sin_operacion`: un proyecto de la tabla que no aparece en ninguna tabla del reporte queda en `sin_aparecer` y se conserva su fila.
+- [x] **Step 2:** Ejecutar `pytest tests/test_proyectos.py -v`. Esperado: FAIL.
+- [x] **Step 3:** Implementar. Etapa en la fila: `"En pruebas"` o `"En construccion (mar-27)"`; movimiento: `"Se mantiene"`, `"ALTA (<etiqueta>)"` o `"Cambia de etapa: <a> -> <b> (<etiqueta>)"`. Comparar nombres sin acentos ni mayúsculas.
+- [x] **Step 4:** Ejecutar. Esperado: PASS.
+- [x] **Step 5:** Commit `Main Future Projects: sincronización con Min. Energía`.
 
 ### Task 11: Manifiesto, descarga y descubrimiento
 

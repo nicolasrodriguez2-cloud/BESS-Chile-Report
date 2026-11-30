@@ -204,6 +204,49 @@ class LibroXml:
             raise CeldaOcupada(f"{hoja}!{ref} no tiene fórmula")
         c.find(_M + "v").text = _fmt(cache)
 
+    def actualizar_texto(self, hoja: str, ref: str, texto: str) -> None:
+        """Reemplaza el texto de una celda (a diferencia de `set_texto`, sí pisa el valor existente: para rótulos y fuentes)."""
+        h = self._hoja(hoja)
+        c = h.celda(ref)
+        estilo = c.get("s")
+        h.limpiar(c)
+        if estilo is not None:
+            c.set("s", estilo)
+        c.set("t", "inlineStr")
+        t = etree.SubElement(etree.SubElement(c, _M + "is"), _M + "t")
+        t.set(_XML_SPACE, "preserve")
+        t.text = texto
+
+    def _textos_compartidos(self) -> list[str]:
+        raiz = etree.fromstring(self._partes["xl/sharedStrings.xml"])
+        return ["".join(t.text or "" for t in si.iter(_M + "t")) for si in raiz.findall(_M + "si")]
+
+    def leer_filas(self, hoja: str, desde: int, hasta: int, columnas: int = 8) -> list[list]:
+        """Valores de las filas `desde`..`hasta` (columnas A…): texto, número o None. No modifica la hoja."""
+        raiz = etree.fromstring(self._partes[self._parte_de_hoja[hoja]]) if hoja not in self._abiertas else self._abiertas[hoja].arbol
+        compartidos = None
+        salida = []
+        for r in range(desde, hasta + 1):
+            valores: list = [None] * columnas
+            fila = next((f for f in raiz.find(_M + "sheetData").findall(_M + "row") if int(f.get("r")) == r), None)
+            for c in (fila.findall(_M + "c") if fila is not None else []):
+                n = _col_a_n(_separar(c.get("r"))[0]) - 1
+                if n >= columnas:
+                    continue
+                tipo, v = c.get("t"), c.find(_M + "v")
+                if tipo == "inlineStr":
+                    valores[n] = "".join(t.text or "" for t in c.iter(_M + "t"))
+                elif tipo == "s" and v is not None:
+                    compartidos = compartidos or self._textos_compartidos()
+                    valores[n] = compartidos[int(v.text)]
+                elif v is not None and tipo in (None, "n"):
+                    x = float(v.text)
+                    valores[n] = int(x) if x == int(x) else x
+                elif v is not None:
+                    valores[n] = v.text
+            salida.append(valores)
+        return salida
+
     def leer_parte(self, parte: str) -> str:
         return self._partes[parte].decode("utf-8")
 
