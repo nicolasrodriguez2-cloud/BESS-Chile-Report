@@ -1,7 +1,7 @@
 name: semanal
 
 # Corrida semanal del pipeline (pipeline/semanal.py): detecta reportes nuevos, extrae, valida y propone/escribe el Excel.
-# Sin la variable del repo PUBLICAR=true solo avisa (un Issue "resumen-semanal"); con PUBLICAR=true hace commit directo a main
+# Sin la variable del repo PUBLICAR=true solo avisa (un Issue "resumen-semanal", solo si hay novedades); con PUBLICAR=true hace commit directo a main
 # y, ante fallos, abre o actualiza un Issue "alerta-pipeline".
 
 on:

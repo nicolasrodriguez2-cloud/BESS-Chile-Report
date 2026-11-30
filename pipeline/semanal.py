@@ -45,6 +45,13 @@ class Resultado:
     cambios_proyectos: Cambios | None = None
     resumen: str = ""
 
+    @property
+    def hay_novedades(self) -> bool:
+        """Algo que contar: celdas por escribir, cambios en la lista de proyectos o fallos.
+        Los avisos (diferencias aceptadas) y los omitidos se repiten cada semana y no cuentan."""
+        c = self.cambios_proyectos
+        return bool(self.escritas or self.fallos or (c and (c.altas or c.bajas or c.cambios_etapa)))
+
 
 def _abrir_http(url: str) -> str | None:
     if not _robots_ok(url, None):
@@ -293,7 +300,7 @@ def main() -> int:
     if repo:
         if activo:
             sincronizar_issue("Alerta del pipeline BESS", res.fallos, repo, "alerta-pipeline")  # solo ante fallos
-        else:
+        elif res.hay_novedades:  # sin novedades no se crea la tarjeta
             crear_issue(f"Resumen semanal {date.today().isoformat()} (solo avisar)", res.resumen, repo, "resumen-semanal")
     print(res.resumen)
     print(f"\npublicación: {accion}")

@@ -173,3 +173,10 @@ def test_main_future_projects_se_sincroniza_una_vez_con_el_reporte_mas_reciente(
     ws = openpyxl.load_workbook(excel(repo))["Market Share Estimate"]
     nombres = [ws[f"A{r_}"].value for r_ in range(93, 100)]
     assert len(r.cambios_proyectos.filas_nuevas) == 7 and None not in nombres and ws["A100"].value is None
+
+
+def test_sin_novedades_no_hay_nada_que_contar(repo):
+    r = correr(repo, publicar=False)          # ACERA octubre ya está en el Excel
+    assert not r.hay_novedades
+    editar_celdas(excel(repo), vaciar=CELDAS_ACERA_OCT)
+    assert correr(repo, publicar=False).hay_novedades

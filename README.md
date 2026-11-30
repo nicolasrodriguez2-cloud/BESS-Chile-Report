@@ -24,7 +24,7 @@ Cada lunes (también a mano desde Actions → *semanal* → Run workflow):
 3. Escribe solo celdas vacías. Si la celda ya tiene el mismo valor, el reporte queda "reflejado"; si tiene otro, avisa y no toca nada de ese reporte.
 4. Verifica que el Excel resultante conserve sus gráficos y recalcula con LibreOffice.
 
-**Modo solo avisar** (por defecto): no cambia nada en el repo; deja un Issue `resumen-semanal` con lo que escribiría y el Excel propuesto como artefacto de la corrida.
+**Modo solo avisar** (por defecto): no cambia nada en el repo; si hay algo que contar (celdas por escribir, cambios de proyectos o fallos) deja un Issue `resumen-semanal` con lo que escribiría y el Excel propuesto como artefacto de la corrida.
 **Modo publicar**: con la variable del repo `PUBLICAR=true` (Settings → Secrets and variables → Actions → Variables) hace commit directo a `main` y, si algo falla, abre un Issue `alerta-pipeline`.
 
 ## Lo que sigue siendo manual

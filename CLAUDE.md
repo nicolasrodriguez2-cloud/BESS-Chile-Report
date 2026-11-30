@@ -6,7 +6,7 @@ El Excel `Información_reportes_Mensuales.xlsx` se mantiene solo: un pipeline en
 - Detecta reportes nuevos de ACERA, Generadoras y Coordinador (sitios públicos) y de Min. Energía (PDFs que sube Nicolás a `MIN ENERGIA/`), extrae las cifras del PDF, las valida y escribe en el Excel.
 - El Excel es el registro: hoja BESS (datos por reporte), Energy Matrix (Coordinador) y Main Future Projects (hoja "Market Share Estimate", solo proyectos aún no en operación y ≥ 1.000 MWh).
 - Nunca sobrescribe una celda con dato. Escribe el Excel a nivel XML porque guardar con `openpyxl` borra los gráficos.
-- Con la variable del repo `PUBLICAR=true` hace commit directo a `main`; sin ella solo avisa (un Issue semanal). Ante fallos abre un Issue `alerta-pipeline`.
+- Con la variable del repo `PUBLICAR=true` hace commit directo a `main`; sin ella solo avisa (un Issue `resumen-semanal`, y solo si hay novedades). Ante fallos abre un Issue `alerta-pipeline`.
 - Energía Abierta y el gráfico "Evolución capacidad BESS" quedaron fuera. No se toca ningún `.pptx`.
 
 ## Reglas que no cambian
