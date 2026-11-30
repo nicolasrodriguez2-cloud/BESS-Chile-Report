@@ -131,11 +131,11 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - Consumes: `Periodo`, `ExtraccionError`, `de_cierre_coordinador`.
 - Produces: `extraer(pdf: Path) -> LecturaCoordinador(periodo, categorias: dict[str,float], total_reportado: float, pruebas_bess_mw: int)`. Claves de `categorias`: `"Reservoir Hydraulics"`, `"Run of the River Hydraulics"`, `"Natural Gas"`, `"Coal"`, `"Diesel"`, `"Other thermal"`, `"Eolic"`, `"Solar Thermal"`, `"Solar PV"`, `"Geothermal"` (nombres de la hoja Energy Matrix).
 
-- [ ] **Step 1:** Escribir `test_coordinador.py`: cierre sep (`COORDINADOR/202609_Coordinador_InformeMensual.pdf`) `periodo == Periodo(2026,9)`, `categorias["Solar PV"] == 14081.15`, `categorias["Other thermal"] == 1024.22`, `total_reportado == 41314.9`, `pruebas_bess_mw == 798` (128 + 670); el PDF `CEN_Informe_Mensual_SEN_Ago26_v2.pdf` (cierre julio) contra la columna H del Excel (filas 3-12); `test_falla_sin_tabla_capacidad`.
-- [ ] **Step 2:** Ejecutar. Esperado: FAIL.
-- [ ] **Step 3:** Implementar: tabla "1.1 Capacidad Instalada" (Termosolar va dentro de Térmica, no se suma dos veces) y Fig. 2 "Potencia PES por tipo de central": suma de las barras "Eólico + BESS" y "Solar + BESS".
-- [ ] **Step 4:** Ejecutar. Esperado: PASS.
-- [ ] **Step 5:** Commit `extractor Coordinador`.
+- [x] **Step 1:** Escribir `test_coordinador.py`: cierre sep (`COORDINADOR/202609_Coordinador_InformeMensual.pdf`) `periodo == Periodo(2026,9)`, `categorias["Solar PV"] == 14081.15`, `categorias["Other thermal"] == 1024.22`, `total_reportado == 41314.9`, `pruebas_bess_mw == 798` (128 + 670); el PDF `CEN_Informe_Mensual_SEN_Ago26_v2.pdf` (cierre julio) contra la columna H del Excel (filas 3-12); `test_falla_sin_tabla_capacidad`.
+- [x] **Step 2:** Ejecutar. Esperado: FAIL.
+- [x] **Step 3:** Implementar: tabla "1.1 Capacidad Instalada" (Termosolar va dentro de Térmica, no se suma dos veces) y Fig. 2 "Potencia PES por tipo de central": suma de las barras "Eólico + BESS" y "Solar + BESS".
+- [x] **Step 4:** Ejecutar. Esperado: PASS.
+- [x] **Step 5:** Commit `extractor Coordinador`.
 
 ### Task 6: Extractor Min. Energía (texto, imagen de lámina, proyectos)
 

@@ -1,0 +1,104 @@
+"""Coordinador Eléctrico Nacional — Informe Mensual.
+
+- Tabla 1.1 de capacidad instalada por tecnología (alimenta la hoja Energy Matrix).
+- Figura 2, centrales en pruebas (alimenta BESS in test MW, columna O). Dos formatos:
+  torta con porcentajes (informes antiguos: total x % de "*BESS") y barras con MW por
+  categoría (informes recientes: suma de las categorías "+ BESS").
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from ..modelos import ExtraccionError, Periodo
+from ..pdf import texto
+from ..periodos import de_cierre_coordinador
+
+# nombre en la hoja Energy Matrix -> rótulo en el informe
+_ROTULOS = {
+    "Reservoir Hydraulics": "Embalse",
+    "Run of the River Hydraulics": "Pasada",
+    "Natural Gas": "Gas Natural",
+    "Coal": "Carbón",
+    "Diesel": "Diésel",
+    "Other thermal": r"Otros Térmicos\*?",
+    "Eolic": "Eólica",
+    "Solar Thermal": "Termosolar",
+    "Solar PV": "Solar",
+    "Geothermal": "Geotérmica",
+}
+CATEGORIAS = tuple(_ROTULOS)  # orden de las filas 3 a 12 de Energy Matrix
+
+
+@dataclass(frozen=True)
+class LecturaCoordinador:
+    periodo: Periodo
+    categorias: dict[str, float]  # MW
+    total_reportado: float  # MW, tal como lo dice el texto del informe (puede traer errores de tipeo)
+    pruebas_bess_mw: float  # MW de centrales híbridas con BESS en pruebas (no BESS puro)
+
+
+def _num(s: str) -> float:
+    """'4.130,61' -> 4130.61; '40.205' -> 40205.0."""
+    return float(s.replace(".", "").replace(",", "."))
+
+
+def _region_capacidad(t: str) -> str:
+    """Sección 1.1 real (la que trae 'alcanzó los … MW'); el índice también nombra '1.1. Capacidad Instalada'."""
+    for ini in re.finditer(r"1\.1\.\s*Capacidad Instalada", t, re.IGNORECASE):
+        for f in re.finditer(r"1\.2\.\s*Generaci", t, re.IGNORECASE):
+            if f.start() > ini.start() and "alcanzó los" in t[ini.start():f.start()]:
+                return t[ini.start():f.start()]
+    raise ExtraccionError("no está la sección '1.1. Capacidad Instalada' con 'alcanzó los … MW'")
+
+
+def _pruebas_bess(t: str) -> float:
+    fin = re.search(r"Figura 2:", t)
+    previos = [m for m in re.finditer(r"3\.1\.1\.\s*Centrales en etapa de Puesta en Servicio", t, re.IGNORECASE)
+               if fin and m.start() < fin.start()]
+    if not fin or not previos:
+        raise ExtraccionError("no está la Figura 2 de centrales en etapa de puesta en servicio")
+    seccion = t[previos[-1].start():fin.start()]  # la última mención antes de la figura (la primera es el índice)
+
+    # formato antiguo: torta con "<total> MW" y "*BESS [n]" seguido de su porcentaje
+    pct = re.search(r"\*BESS \[\d+\]\s*\n\s*([\d,]+)%", seccion)
+    total = re.search(r"([\d\.]+,\d)\s*MW", seccion)
+    if pct and total:
+        return round(_num(total.group(1)) * _num(pct.group(1)) / 100, 1)
+
+    # formato nuevo: barras "<MW> [n]" sobre una fila de rótulos; cada valor va al rótulo más cercano
+    lineas = seccion.splitlines()
+    valores = [(m.start() + len(m.group(0)) / 2, _num(m.group(1)))
+               for l in lineas for m in re.finditer(r"(\d[\d\.]*) \[\d+\]", l)]
+    fila_rotulos = next((l for l in lineas if "+ BESS" in l and "Solar" in l), None)
+    if not valores or fila_rotulos is None:
+        raise ExtraccionError("la Figura 2 no tiene ni torta con '*BESS' ni barras con rótulos '+ BESS'")
+    rotulos = [(m.start() + len(m.group(0)) / 2, m.group(0))
+               for m in re.finditer(r"Eólico \+ BESS|Solar \+ BESS|Hidroeléctrico|Termoeléctrica|Eólico|Solar", fila_rotulos)]
+    total_bess = 0.0
+    for x, mw in valores:
+        _, rotulo = min(rotulos, key=lambda r: abs(r[0] - x))
+        if "BESS" in rotulo:
+            total_bess += mw
+    return total_bess
+
+
+def extraer(pdf: Path) -> LecturaCoordinador:
+    t = texto(pdf)
+    region = _region_capacidad(t)
+    cierre = re.search(r"al cierre de [A-Za-zÁÉÍÓÚáéíóúñÑ]+ de \d{4}", region)
+    if not cierre:
+        raise ExtraccionError(f"{pdf.name}: falta 'al cierre de <mes> de <año>' en la sección de capacidad")
+    periodo = de_cierre_coordinador(cierre.group(0))
+    total = re.search(r"alcanzó los ([\d\.]+(?:,\d+)?) MW", region)
+    if not total:
+        raise ExtraccionError(f"{pdf.name}: falta 'alcanzó los … MW'")
+
+    categorias: dict[str, float] = {}
+    for nombre, rotulo in _ROTULOS.items():
+        m = re.search(rf"(?<![\wÀ-ÿ]){rotulo}\s+([\d\.]+(?:,\d+)?)\s+[\d,]+%", region)
+        if not m:
+            raise ExtraccionError(f"{pdf.name}: no está la categoría {rotulo!r} en la tabla de capacidad")
+        categorias[nombre] = _num(m.group(1))
+    return LecturaCoordinador(periodo, categorias, _num(total.group(1)), _pruebas_bess(t))
