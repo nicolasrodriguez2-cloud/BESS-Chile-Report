@@ -116,11 +116,11 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - Consumes: `Periodo`, `Triple`, `ExtraccionError`, `de_resumen_generadoras`.
 - Produces: `extraer(pdf: Path) -> LecturaGeneradoras(periodo, operacion: Triple, pruebas: Triple, construccion: Triple, filas: dict[str, tuple[int,int,int]])`.
 
-- [ ] **Step 1:** Escribir `test_generadoras.py`: sep-26 (`GENERADORAS/Boletin_septiembre_2026.pdf`) `operacion == (3565, 16089)`, `pruebas == (2521, 10941)`, `construccion == (5346, 23402)`; las filas suman 3565 / 2521 / 5346; los PDFs de enero a mayo contra el Excel (columnas C, I, M, S, Y, AD); `test_falla_si_filas_no_suman`: tabla con una fila omitida lanza `ExtraccionError`.
-- [ ] **Step 2:** Ejecutar. Esperado: FAIL.
-- [ ] **Step 3:** Implementar con `pdftotext -layout`: tabla de configuraciones (filas BESS, BESS (+ FV)… y `Total`) y los pares "MW (MWh)" del texto de resumen. Si los diseños de enero-mayo difieren del de septiembre, soportar cada uno y dejar documentado cuáles.
-- [ ] **Step 4:** Ejecutar. Esperado: PASS.
-- [ ] **Step 5:** Commit `extractor Generadoras`.
+- [x] **Step 1:** Escribir `test_generadoras.py`: sep-26 (`GENERADORAS/Boletin_septiembre_2026.pdf`) `operacion == (3565, 16089)`, `pruebas == (2521, 10941)`, `construccion == (5346, 23402)`; las filas suman 3565 / 2521 / 5346; los PDFs de enero a mayo contra el Excel (columnas C, I, M, S, Y, AD); `test_falla_si_filas_no_suman`: tabla con una fila omitida lanza `ExtraccionError`.
+- [x] **Step 2:** Ejecutar. Esperado: FAIL.
+- [x] **Step 3:** Implementar con `pdftotext -layout`: tabla de configuraciones (filas BESS, BESS (+ FV)… y `Total`) y los pares "MW (MWh)" del texto de resumen. Si los diseños de enero-mayo difieren del de septiembre, soportar cada uno y dejar documentado cuáles.
+- [x] **Step 4:** Ejecutar. Esperado: PASS.
+- [x] **Step 5:** Commit `extractor Generadoras`.
 
 ### Task 5: Extractor Coordinador
 
