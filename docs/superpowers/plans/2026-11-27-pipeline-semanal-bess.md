@@ -236,11 +236,11 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 **Interfaces:**
 - Produces: `Manifiesto.cargar(ruta)`, `.es_nuevo(fuente: str, periodo: Periodo, sha256: str) -> bool`, `.registrar(fuente, periodo, url, sha256, valores: dict)`, `.guardar()`; `descargar(url: str, fuente: str) -> Descarga(ruta: Path, sha256: str, estado: str)` (usa la verificación de robots de `scripts/descargar_pdf.py`, respeta `robots_url`, para ante 401/403/429); `url_acera(p: Periodo) -> str`; `descubrir_nuevos(manifiesto) -> list[Hallazgo(fuente, url|ruta, periodo|None)]`.
 
-- [ ] **Step 1:** Escribir pruebas: `url_acera(Periodo(2026,9))` termina en `/2026/10/2026-09-Boletin-Estadisticas-ACERA.pdf`; `(2026,10)` → `/2026/11/…2026-10-…`; `(2026,3)` → `/2026/04/…`; `(2026,12)` → `/2027/01/…2026-12-…`; `es_nuevo` es `False` para el mismo hash y `True` para otro; con un listado guardado en `tests/fixtures/`, el descubrimiento de Coordinador prefiere el `-v2`; un PDF nuevo en `MIN ENERGIA/` que no está en el manifiesto aparece como hallazgo; `descargar` con respuesta 403 simulada devuelve `estado == "bloqueado"` y no reintenta.
-- [ ] **Step 2:** Ejecutar. Esperado: FAIL.
-- [ ] **Step 3:** Implementar. ACERA: patrón de URL (si da 404, probar mes de publicación + 1); Generadoras y Coordinador: según el resultado del Task 1 (HTML estático o patrón de URL); Min. Energía: solo la carpeta.
-- [ ] **Step 4:** Ejecutar. Esperado: PASS.
-- [ ] **Step 5:** Commit `manifiesto, descarga y descubrimiento`.
+- [x] **Step 1:** Escribir pruebas: `url_acera(Periodo(2026,9))` termina en `/2026/10/2026-09-Boletin-Estadisticas-ACERA.pdf`; `(2026,10)` → `/2026/11/…2026-10-…`; `(2026,3)` → `/2026/04/…`; `(2026,12)` → `/2027/01/…2026-12-…`; `es_nuevo` es `False` para el mismo hash y `True` para otro; con un listado guardado en `tests/fixtures/`, el descubrimiento de Coordinador prefiere el `-v2`; un PDF nuevo en `MIN ENERGIA/` que no está en el manifiesto aparece como hallazgo; `descargar` con respuesta 403 simulada devuelve `estado == "bloqueado"` y no reintenta.
+- [x] **Step 2:** Ejecutar. Esperado: FAIL.
+- [x] **Step 3:** Implementar. ACERA: patrón de URL (si da 404, probar mes de publicación + 1); Generadoras y Coordinador: según el resultado del Task 1 (HTML estático o patrón de URL); Min. Energía: solo la carpeta.
+- [x] **Step 4:** Ejecutar. Esperado: PASS.
+- [x] **Step 5:** Commit `manifiesto, descarga y descubrimiento`.
 
 ### Task 12: Orquestador semanal (modo solo avisar)
 
