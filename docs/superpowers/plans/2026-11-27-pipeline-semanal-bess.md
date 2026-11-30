@@ -161,12 +161,12 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - Consumes: `LecturaMin`, `ExtraccionError`.
 - Produces: `registrar_pendiente(periodo: Periodo, png: Path, lectura: LecturaMin, *, estado: Path = ESTADO) -> None` (anota en `estado/pendientes.json`); `resolver(periodo: Periodo, declarado: int, total: int, *, estado: Path = ESTADO) -> dict` (valida y escribe `estado/laminas/AAAAMM.json` con `{"construccion","declarado","total","marca"}`; `marca` es `"posible dato desactualizado"` si el declarado es igual al del mes anterior); `pendientes(*, estado: Path = ESTADO) -> list[Periodo]`; `ESTADO = <raíz del repo>/estado`. La suma se valida con los valores del **texto** del informe (`operativos_mw`, `pruebas_mw_texto`, `construccion_mw_texto`), porque la lámina usa esos.
 
-- [ ] **Step 1:** Escribir `test_lamina.py` en un directorio temporal: oct-26 (`operativos 3880`, `pruebas 2917`, `construccion 3607`): `resolver(Periodo(2026,10), 819, 11222)["declarado"] == 819` (suma 11 223 vs 11 222, dentro de ±2); `resolver(Periodo(2026,10), 819, 11300)` lanza `ExtraccionError`; ago-26 con declarado 705 igual al de julio devuelve `marca == "posible dato desactualizado"`; tras resolver, `pendientes()` ya no lista el período.
-- [ ] **Step 2:** Ejecutar. Esperado: FAIL.
-- [ ] **Step 3:** Implementar los tres métodos con JSON en `estado/`.
-- [ ] **Step 4:** Ejecutar. Esperado: PASS.
-- [ ] **Step 5:** Escribir `pipeline/tarea_lamina.md`: para cada pendiente, abrir el PNG, leer **solo** "declarado en construcción" y el total del semicírculo, llamar a `resolver`, y si la imagen no se lee clara no cargar y dejarlo anotado.
-- [ ] **Step 6:** Commit `lámina de Min. Energía: pendientes y resolución`. (La tarea programada de Claude Code se crea en el Task 14, con el visto bueno de Nicolás.)
+- [x] **Step 1:** Escribir `test_lamina.py` en un directorio temporal: oct-26 (`operativos 3880`, `pruebas 2917`, `construccion 3607`): `resolver(Periodo(2026,10), 819, 11222)["declarado"] == 819` (suma 11 223 vs 11 222, dentro de ±2); `resolver(Periodo(2026,10), 819, 11300)` lanza `ExtraccionError`; ago-26 con declarado 705 igual al de julio devuelve `marca == "posible dato desactualizado"`; tras resolver, `pendientes()` ya no lista el período.
+- [x] **Step 2:** Ejecutar. Esperado: FAIL.
+- [x] **Step 3:** Implementar los tres métodos con JSON en `estado/`.
+- [x] **Step 4:** Ejecutar. Esperado: PASS.
+- [x] **Step 5:** Escribir `pipeline/tarea_lamina.md`: para cada pendiente, abrir el PNG, leer **solo** "declarado en construcción" y el total del semicírculo, llamar a `resolver`, y si la imagen no se lee clara no cargar y dejarlo anotado.
+- [x] **Step 6:** Commit `lámina de Min. Energía: pendientes y resolución`. (La tarea programada de Claude Code se crea en el Task 14, con el visto bueno de Nicolás.)
 
 ### Task 8: Validaciones
 
