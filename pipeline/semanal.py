@@ -271,3 +271,30 @@ def _resumen(res: Resultado, publicar: bool, hoy: date, raiz: Path) -> str:
         t.append("\n### Fallos")
         t.extend(f"- {k}: {v}" for k, v in res.fallos.items())
     return "\n".join(t)
+
+
+def main() -> int:
+    """Punto de entrada: `python -m pipeline.semanal`. PUBLICAR=true activa el commit directo; sin eso, solo avisa."""
+    import os
+
+    from .alertas import crear_issue, sincronizar_issue
+    from .publicar import publicar
+
+    raiz = Path(__file__).resolve().parent.parent
+    activo = os.environ.get("PUBLICAR", "").strip().lower() == "true"
+    res = ejecutar(raiz, activo)
+    (raiz / "resumen.md").write_text(res.resumen, encoding="utf-8")
+    accion = publicar(res, raiz, activo)
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if repo:
+        if activo:
+            sincronizar_issue("Alerta del pipeline BESS", res.fallos, repo, "alerta-pipeline")  # solo ante fallos
+        else:
+            crear_issue(f"Resumen semanal {date.today().isoformat()} (solo avisar)", res.resumen, repo, "resumen-semanal")
+    print(res.resumen)
+    print(f"\npublicación: {accion}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

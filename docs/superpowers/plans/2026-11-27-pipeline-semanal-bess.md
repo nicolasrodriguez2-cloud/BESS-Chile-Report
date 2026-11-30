@@ -266,11 +266,11 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 - Consumes: `Resultado`.
 - Produces: `publicar(resultado: Resultado, raiz: Path, activo: bool) -> str` (`"commit"`, `"solo_aviso"` o `"nada"`); `resumen_semanal(resultado) -> str`; `sincronizar_issue(fallos: dict[str,str], repo: str) -> None` (abre o actualiza un Issue y lo cierra cuando ya no hay fallos; usa `gh`).
 
-- [ ] **Step 1:** Escribir pruebas con `subprocess` simulado: con `activo=False` no se llama a `git commit` y se devuelve `"solo_aviso"`; con `activo=True` y sin fallos se hace commit y push; con `activo=True` y un push rechazado se hace un solo `git pull --rebase` y se reintenta una vez, y si vuelve a fallar se levanta el error; sin fallos en modo activo no se abre Issue; con fallos se abre uno, y cuando desaparecen se cierra; en modo solo avisar el resumen se publica aunque no haya fallos.
-- [ ] **Step 2:** Ejecutar. Esperado: FAIL.
-- [ ] **Step 3:** Implementar. El mensaje de commit lista las celdas por fuente y mes.
-- [ ] **Step 4:** Ejecutar. Esperado: PASS.
-- [ ] **Step 5:** Commit `publicación y alertas`. Subir a `main` (hito 13).
+- [x] **Step 1:** Escribir pruebas con `subprocess` simulado: con `activo=False` no se llama a `git commit` y se devuelve `"solo_aviso"`; con `activo=True` y sin fallos se hace commit y push; con `activo=True` y un push rechazado se hace un solo `git pull --rebase` y se reintenta una vez, y si vuelve a fallar se levanta el error; sin fallos en modo activo no se abre Issue; con fallos se abre uno, y cuando desaparecen se cierra; en modo solo avisar el resumen se publica aunque no haya fallos.
+- [x] **Step 2:** Ejecutar. Esperado: FAIL.
+- [x] **Step 3:** Implementar. El mensaje de commit lista las celdas por fuente y mes.
+- [x] **Step 4:** Ejecutar. Esperado: PASS.
+- [x] **Step 5:** Commit `publicación y alertas`. Subir a `main` (hito 13).
 
 ### Task 14: Workflow semanal y documentación corta
 

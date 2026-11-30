@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 datos_crudos/
 estado/excel_propuesto.xlsx
+resumen.md
