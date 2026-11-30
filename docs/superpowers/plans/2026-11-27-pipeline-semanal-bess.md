@@ -85,11 +85,11 @@ Pruebas contra el Excel: un helper `excel_val(hoja, ref)` en `tests/conftest.py`
 **Interfaces:**
 - Produces: `Periodo(año:int, mes:int)` (dataclass frozen, ordenable); `ExtraccionError`, `FueraDeRango`, `CeldaOcupada` (subclases de `Exception`); `Triple = tuple[int,int]` (MW, MWh); `Escritura(hoja:str, ref:str, valor:float|None=None, formula:str|None=None, cache:float|None=None)`. En `periodos.py`: `de_titulo_acera(s)->Periodo`, `de_resumen_generadoras(s)->Periodo`, `de_cierre_coordinador(s)->Periodo`, `de_corte_min(s)->Periodo`.
 
-- [ ] **Step 1:** Escribir `test_periodos.py` con: `de_titulo_acera("Octubre-26") == Periodo(2026,10)`; `de_cierre_coordinador("al cierre de septiembre de 2026") == Periodo(2026,9)`; `de_corte_min("al 30 de octubre de 2026") == Periodo(2026,10)`; `de_resumen_generadoras("SEPTIEMBRE 2026") == Periodo(2026,9)`; y que una cadena sin mes lanza `ExtraccionError`.
-- [ ] **Step 2:** Ejecutar `pytest tests/test_periodos.py -v`. Esperado: FAIL (módulos no definidos).
-- [ ] **Step 3:** Implementar `modelos.py` y `periodos.py` (regex sobre nombres de mes en español, sin distinguir mayúsculas).
-- [ ] **Step 4:** Ejecutar la prueba. Esperado: PASS.
-- [ ] **Step 5:** Commit `base del paquete: modelos y períodos`.
+- [x] **Step 1:** Escribir `test_periodos.py` con: `de_titulo_acera("Octubre-26") == Periodo(2026,10)`; `de_cierre_coordinador("al cierre de septiembre de 2026") == Periodo(2026,9)`; `de_corte_min("al 30 de octubre de 2026") == Periodo(2026,10)`; `de_resumen_generadoras("SEPTIEMBRE 2026") == Periodo(2026,9)`; y que una cadena sin mes lanza `ExtraccionError`.
+- [x] **Step 2:** Ejecutar `pytest tests/test_periodos.py -v`. Esperado: FAIL (módulos no definidos).
+- [x] **Step 3:** Implementar `modelos.py` y `periodos.py` (regex sobre nombres de mes en español, sin distinguir mayúsculas).
+- [x] **Step 4:** Ejecutar la prueba. Esperado: PASS.
+- [x] **Step 5:** Commit `base del paquete: modelos y períodos`.
 
 ### Task 3: Extractor ACERA
 
