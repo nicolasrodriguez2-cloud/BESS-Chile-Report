@@ -14,8 +14,6 @@ MESES = {
     "Boletinpdf_mayo-1.pdf": 5,
     "Boletin_septiembre_2026.pdf": 9,
 }
-# El PDF dice una cosa y el Excel otra (ver tests/discrepancias.md): se prueba el valor del PDF.
-DISCREPANCIAS = {(4, "AD"): 24924}
 
 
 @pytest.mark.parametrize("nombre,mes", MESES.items())
@@ -26,7 +24,7 @@ def test_coincide_con_el_excel(nombre, mes):
     leido = {"C": l.operacion[0], "I": l.operacion[1], "M": l.pruebas[0], "S": l.pruebas[1],
              "Y": l.construccion[0], "AD": l.construccion[1]}
     for col, valor in leido.items():
-        esperado = DISCREPANCIAS.get((mes, col), excel_val("BESS", f"{col}{fila}"))
+        esperado = excel_val("BESS", f"{col}{fila}")
         assert valor == esperado, f"mes {mes} columna {col}: PDF {valor} vs esperado {esperado}"
 
 
